@@ -146,6 +146,16 @@ export default function Home() {
   }, [loc]);
 
   // quick needs — fetch + notify for new ones inside their radius
+  // unaccepted needs inside their radius — drive the persistent alert + toasts
+  const pendingNeeds = quickNeeds.filter(
+    (n) =>
+      n.status === "open" &&
+      !n.mine &&
+      !n.helperName &&
+      n.distanceKm != null &&
+      n.distanceKm <= n.radiusKm
+  );
+
   const fetchQuick = useCallback(async () => {
     try {
       const params = loc ? `?lat=${loc.lat}&lng=${loc.lng}` : "";
@@ -608,6 +618,58 @@ export default function Home() {
           >
             {searchCount} match{searchCount === 1 ? "" : "es"} found — zoom to them
           </button>
+        </div>
+      )}
+
+      {/* pending quick needs — persistent alert until someone helps */}
+      {view === "map" && !searchOpen && pendingNeeds.length > 0 && (
+        <div className="absolute inset-x-3 top-[5.6rem] z-10">
+          <div className="brutal rounded-2xl p-3 shadow-lg">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor">
+                  <path d="M7 1L2 7h3l-1 4 5-6H6l1-4z" />
+                </svg>
+                {pendingNeeds.length} need{pendingNeeds.length === 1 ? "" : "s"} near you
+              </p>
+              <button
+                onClick={() => setView("feed")}
+                className="text-[11px] font-semibold text-stone-500 underline decoration-stone-300 underline-offset-2 transition hover:text-stone-900"
+              >
+                View all
+              </button>
+            </div>
+            <div className="space-y-2">
+              {pendingNeeds.slice(0, 2).map((n) => (
+                <div key={n.id} className="flex items-center gap-2">
+                  <p className="min-w-0 flex-1 truncate text-xs font-semibold">
+                    {n.text}
+                    <span className="font-normal text-stone-500">
+                      {" "}
+                      · {distanceLabel(n.distanceKm!)}
+                    </span>
+                  </p>
+                  <button
+                    onClick={() => offerQuickHelp(n.id)}
+                    className="brutal-btn shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold text-stone-900"
+                  >
+                    I'll help
+                  </button>
+                  <button
+                    onClick={() => declineQuick(n.id)}
+                    className="brutal-sm shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-500"
+                  >
+                    Can't
+                  </button>
+                </div>
+              ))}
+              {pendingNeeds.length > 2 && (
+                <p className="text-[10px] text-stone-400">
+                  +{pendingNeeds.length - 2} more — tap "View all"
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
