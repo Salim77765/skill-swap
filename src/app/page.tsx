@@ -354,16 +354,10 @@ export default function Home() {
                     {STATUS_LABEL[selected.status]}
                   </span>
                 </div>
-                <div className="mt-2 space-y-1.5">
-                  <p className="text-sm leading-snug">
-                    <span className="text-stone-500">I offer: </span>
-                    <span className="font-medium">{selected.offer}</span>
-                  </p>
-                  <p className="text-sm leading-snug">
-                    <span className="text-stone-500">I want: </span>
-                    <span className="font-medium">{selected.want}</span>
-                  </p>
-                </div>
+                <p className="mt-2 text-sm font-medium leading-snug">{selected.offer}</p>
+                {selected.want && (
+                  <p className="mt-1 text-xs text-stone-500">wants: {selected.want}</p>
+                )}
                 <p className="mt-2 text-xs text-stone-500">
                   {selected.displayName ?? "anonymous"} ·{" "}
                   {selected.remote
@@ -505,7 +499,7 @@ export default function Home() {
           className="brutal absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full px-6 py-3 text-sm font-semibold shadow-lg transition hover:bg-stone-300"
           style={{ bottom: "max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem))" }}
         >
-          + Propose a swap
+          + Offer skills
         </button>
       )}
 
@@ -571,7 +565,6 @@ function SwapFeed({
               </span>
             </div>
             <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug">{s.offer}</p>
-            <p className="mt-1 line-clamp-1 text-xs text-stone-500">⇄ {s.want}</p>
             <p className="mt-2 text-[11px] text-stone-500">
               {s.displayName ?? "anonymous"} ·{" "}
               {s.remote ? "remote" : s.distanceKm != null ? distanceLabel(s.distanceKm) : "—"}{" "}
@@ -601,7 +594,6 @@ function ComposeSheet({
   showToast: (m: string) => void;
 }) {
   const [offer, setOffer] = useState("");
-  const [want, setWant] = useState("");
   const [category, setCategory] = useState<SwapCategory>("other");
   const [remote, setRemote] = useState(true);
   const [name, setName] = useState(displayName ?? "");
@@ -621,7 +613,6 @@ function ComposeSheet({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           offer: offer.trim(),
-          want: want.trim(),
           category,
           remote,
           lat: loc?.lat,
@@ -647,20 +638,14 @@ function ComposeSheet({
     <div className="absolute inset-0 z-20 flex items-end justify-center bg-stone-900/30">
       <div className="brutal max-h-[85%] w-full max-w-md overflow-y-auto rounded-t-3xl border-b-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-stone-300" />
-        <p className="text-xs text-stone-500">Propose a swap — what you'll do ⇄ what you want.</p>
+        <p className="text-xs text-stone-500">What can you do? People nearby can request your help.</p>
 
         <input
           ref={offerRef}
           value={offer}
           onChange={(e) => setOffer(e.target.value.slice(0, MAX_SWAP_TEXT_LEN))}
-          placeholder="I offer: e.g. fix your laptop"
+          placeholder="e.g. I fix laptops, design logos, tutor math"
           className="mt-3 w-full rounded-xl bg-stone-100 px-3 py-2.5 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-200"
-        />
-        <input
-          value={want}
-          onChange={(e) => setWant(e.target.value.slice(0, MAX_SWAP_TEXT_LEN))}
-          placeholder="I want: e.g. design my portfolio"
-          className="mt-2 w-full rounded-xl bg-stone-100 px-3 py-2.5 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-200"
         />
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -717,7 +702,7 @@ function ComposeSheet({
           </button>
           <button
             onClick={post}
-            disabled={!offer.trim() || !want.trim() || posting || (!remote && !loc)}
+            disabled={!offer.trim() || posting || (!remote && !loc)}
             className="flex-1 brutal-btn py-2.5 text-sm font-semibold text-stone-900 disabled:opacity-40"
           >
             {posting ? "Posting…" : "Post swap"}
