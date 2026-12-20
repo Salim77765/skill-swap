@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import Supercluster from "supercluster";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -31,16 +31,19 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef(new Map<string, maplibregl.Marker>());
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   const indexRef = useRef<Supercluster<{ swap: PublicSwap }> | null>(null);
   const locatedRef = useRef<PublicSwap[]>([]);
   const renderMarkersRef = useRef<() => void>(() => {});
   const onSelectRef = useRef(onSelect);
   const selectedIdRef = useRef(selectedId);
   const highlightIdsRef = useRef(highlightIds);
+  const userLocationRef = useRef(userLocation);
   useEffect(() => {
     onSelectRef.current = onSelect;
     selectedIdRef.current = selectedId;
     highlightIdsRef.current = highlightIds;
+    userLocationRef.current = userLocation;
   });
 
   // init map once
@@ -60,7 +63,12 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     map.on("moveend", () => renderMarkersRef.current());
     map.on("load", () => {
       mapRef.current = map;
+      setMapReady(true);
       renderMarkersRef.current();
+      const loc = userLocationRef.current;
+      if (loc) {
+        map.flyTo({ center: [loc.lng, loc.lat], zoom: 12, duration: 1200 });
+      }
     });
 
     const markers = markersRef.current;
@@ -74,24 +82,50 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     };
   }, []);
 
-  // center on user when location first arrives
+  // initial framing: fly to user if known, else fit all swap pins
+  const didFitRef = useRef(false);
+  const prevLocRef = useRef(userLocation);
   useEffect(() => {
-    if (!userLocation || !mapRef.current) return;
-    mapRef.current.flyTo({
-      center: [userLocation.lng, userLocation.lat],
-      zoom: 12,
-      duration: 1200,
-    });
-  }, [userLocation]);
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    if (userLocation && userLocation !== prevLocRef.current) {
+      prevLocRef.current = userLocation;
+      map.flyTo({
+        center: [userLocation.lng, userLocation.lat],
+        zoom: 12,
+        duration: 1200,
+      });
+      return;
+    }
+
+    if (!didFitRef.current) {
+      const pts = swaps.filter((s) => s.lat != null && s.lng != null);
+      if (pts.length > 0) {
+        didFitRef.current = true;
+        let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+        for (const p of pts) {
+          w = Math.min(w, p.lng!);
+          s = Math.min(s, p.lat!);
+          e = Math.max(e, p.lng!);
+          n = Math.max(n, p.lat!);
+        }
+        map.fitBounds(
+          [
+            [w, s],
+            [e, n],
+          ],
+          { padding: 70, maxZoom: 13, duration: 800 }
+        );
+      }
+    }
+  }, [userLocation, mapReady, swaps]);
 
   // cluster index + marker rendering
   const renderMarkers = useCallback(() => {
     const map = mapRef.current;
     const index = indexRef.current;
-    if (!map || !index) {
-      console.log("[ss] renderMarkers skip", { map: !!map, index: !!index });
-      return;
-    }
+    if (!map || !index) return;
 
     const zoom = Math.floor(map.getZoom());
     const b = map.getBounds();
@@ -218,7 +252,6 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       radius: 56,
       maxZoom: 15,
     }).load(features);
-    console.log("[ss] index built", features.length, "located of", swaps.length);
     renderMarkers();
   }, [swaps, selectedId, renderMarkers]);
 
