@@ -1,0 +1,304 @@
+import { DatabaseSync } from "node:sqlite";
+import path from "path";
+import fs from "fs";
+
+const dataDir = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
+
+const db = new DatabaseSync(path.join(dataDir, "skillswap.db"));
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS swaps (
+    id TEXT PRIMARY KEY,
+    offer TEXT NOT NULL,
+    want TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'other',
+    remote INTEGER NOT NULL DEFAULT 0,
+    lat REAL,
+    lng REAL,
+    display_name TEXT,
+    session_id TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    accepted_by TEXT,
+    created_at INTEGER NOT NULL,
+    completed_at INTEGER
+  );
+  CREATE INDEX IF NOT EXISTS idx_swaps_created ON swaps(created_at);
+  CREATE INDEX IF NOT EXISTS idx_swaps_status ON swaps(status);
+
+  CREATE TABLE IF NOT EXISTS swap_messages (
+    id TEXT PRIMARY KEY,
+    swap_id TEXT NOT NULL,
+    session_id TEXT,
+    display_name TEXT,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_swap_messages_swap ON swap_messages(swap_id, created_at);
+
+  CREATE TABLE IF NOT EXISTS swap_ratings (
+    swap_id TEXT NOT NULL,
+    rater_session TEXT NOT NULL,
+    rating INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (swap_id, rater_session)
+  );
+
+  CREATE TABLE IF NOT EXISTS reports (
+    swap_id TEXT NOT NULL,
+    reporter_session TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (swap_id, reporter_session)
+  );
+
+  CREATE TABLE IF NOT EXISTS blocks (
+    blocker_session TEXT NOT NULL,
+    blocked_session TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (blocker_session, blocked_session)
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    display_name TEXT,
+    completed_swaps INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+`);
+
+export interface SwapRow {
+  id: string;
+  offer: string;
+  want: string;
+  category: string;
+  remote: number;
+  lat: number | null;
+  lng: number | null;
+  display_name: string | null;
+  session_id: string | null;
+  status: string;
+  accepted_by: string | null;
+  created_at: number;
+  completed_at: number | null;
+}
+
+export function purgeExpiredSwaps(cutoff: number): void {
+  db.prepare(
+    `DELETE FROM swap_messages WHERE swap_id IN (SELECT id FROM swaps WHERE created_at <= ?)`
+  ).run(cutoff);
+  db.prepare(
+    `DELETE FROM swap_ratings WHERE swap_id IN (SELECT id FROM swaps WHERE created_at <= ?)`
+  ).run(cutoff);
+  db.prepare(
+    `DELETE FROM reports WHERE swap_id IN (SELECT id FROM swaps WHERE created_at <= ?)`
+  ).run(cutoff);
+  db.prepare("DELETE FROM swaps WHERE created_at <= ?").run(cutoff);
+}
+
+export function getSwaps(cutoff: number): SwapRow[] {
+  return db
+    .prepare("SELECT * FROM swaps WHERE created_at > ? AND status != 'hidden' ORDER BY created_at DESC LIMIT 200")
+    .all(cutoff) as unknown as SwapRow[];
+}
+
+export function insertSwap(s: {
+  id: string;
+  offer: string;
+  want: string;
+  category: string;
+  remote: boolean;
+  lat: number | null;
+  lng: number | null;
+  displayName: string | null;
+  sessionId: string;
+}): void {
+  db.prepare(
+    `INSERT INTO swaps (id, offer, want, category, remote, lat, lng, display_name, session_id, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`
+  ).run(
+    s.id,
+    s.offer,
+    s.want,
+    s.category,
+    s.remote ? 1 : 0,
+    s.lat,
+    s.lng,
+    s.displayName,
+    s.sessionId,
+    Date.now()
+  );
+}
+
+export function getSwap(id: string): SwapRow | undefined {
+  return db.prepare("SELECT * FROM swaps WHERE id = ?").get(id) as SwapRow | undefined;
+}
+
+export function acceptSwap(id: string, sessionId: string): "ok" | "taken" | "closed" {
+  const res = db
+    .prepare(
+      "UPDATE swaps SET status = 'accepted', accepted_by = ? WHERE id = ? AND status = 'open'"
+    )
+    .run(sessionId, id);
+  if (res.changes > 0) return "ok";
+  const row = getSwap(id);
+  if (!row) return "closed";
+  return row.status === "open" ? "closed" : "taken";
+}
+
+export function completeSwap(id: string): boolean {
+  const swap = getSwap(id);
+  if (!swap || swap.status !== "accepted") return false;
+  db.prepare("UPDATE swaps SET status = 'done', completed_at = ? WHERE id = ?").run(
+    Date.now(),
+    id
+  );
+  // bump completed count for both parties
+  for (const sid of [swap.session_id, swap.accepted_by]) {
+    if (sid) {
+      db.prepare("UPDATE sessions SET completed_swaps = completed_swaps + 1 WHERE id = ?").run(sid);
+    }
+  }
+  return true;
+}
+
+export function insertRating(swapId: string, raterSession: string, rating: number): boolean {
+  const res = db
+    .prepare(
+      "INSERT OR IGNORE INTO swap_ratings (swap_id, rater_session, rating, created_at) VALUES (?, ?, ?, ?)"
+    )
+    .run(swapId, raterSession, rating, Date.now());
+  return res.changes > 0;
+}
+
+export function getRatingInfo(swapId: string): { avg: number | null; count: number } {
+  const row = db
+    .prepare("SELECT AVG(rating) AS avg, COUNT(*) AS n FROM swap_ratings WHERE swap_id = ?")
+    .get(swapId) as { avg: number | null; n: number };
+  return { avg: row.avg != null ? Math.round(row.avg * 10) / 10 : null, count: row.n };
+}
+
+export function getSessionRatings(sessionId: string): { avg: number | null; count: number; completed: number } {
+  const row = db
+    .prepare(
+      `SELECT AVG(r.rating) AS avg, COUNT(*) AS n FROM swap_ratings r
+       JOIN swaps s ON s.id = r.swap_id
+       WHERE (s.session_id = ? OR s.accepted_by = ?) AND s.status = 'done'`
+    )
+    .get(sessionId, sessionId) as { avg: number | null; n: number };
+  const sess = db
+    .prepare("SELECT completed_swaps FROM sessions WHERE id = ?")
+    .get(sessionId) as { completed_swaps: number } | undefined;
+  return {
+    avg: row.avg != null ? Math.round(row.avg * 10) / 10 : null,
+    count: row.n,
+    completed: sess?.completed_swaps ?? 0,
+  };
+}
+
+export function getSession(id: string): { id: string; display_name: string | null } | undefined {
+  return db.prepare("SELECT id, display_name FROM sessions WHERE id = ?").get(id) as
+    | { id: string; display_name: string | null }
+    | undefined;
+}
+
+export function upsertSession(id: string, displayName: string | null): void {
+  db.prepare(
+    `INSERT INTO sessions (id, display_name, completed_swaps, created_at) VALUES (?, ?, 0, ?)
+     ON CONFLICT(id) DO UPDATE SET display_name = COALESCE(excluded.display_name, sessions.display_name)`
+  ).run(id, displayName, Date.now());
+}
+
+export function countRecentSwaps(sessionId: string, cutoff: number): number {
+  const row = db
+    .prepare("SELECT COUNT(*) AS n FROM swaps WHERE session_id = ? AND created_at > ?")
+    .get(sessionId, cutoff) as { n: number };
+  return row.n;
+}
+
+export interface SwapMessageRow {
+  id: string;
+  swap_id: string;
+  session_id: string | null;
+  display_name: string | null;
+  body: string;
+  created_at: number;
+}
+
+export function getSwapMessages(swapId: string): SwapMessageRow[] {
+  return db
+    .prepare(
+      "SELECT * FROM swap_messages WHERE swap_id = ? ORDER BY created_at DESC LIMIT 50"
+    )
+    .all(swapId) as unknown as SwapMessageRow[];
+}
+
+export function insertSwapMessage(m: {
+  id: string;
+  swapId: string;
+  sessionId: string | null;
+  displayName: string | null;
+  body: string;
+}): void {
+  db.prepare(
+    "INSERT INTO swap_messages (id, swap_id, session_id, display_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  ).run(m.id, m.swapId, m.sessionId, m.displayName, m.body, Date.now());
+}
+
+export function countRecentMessages(sessionId: string, cutoff: number): number {
+  const row = db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM swap_messages WHERE session_id = ? AND created_at > ?"
+    )
+    .get(sessionId, cutoff) as { n: number };
+  return row.n;
+}
+
+export function deleteSwap(id: string): void {
+  db.prepare("DELETE FROM swap_messages WHERE swap_id = ?").run(id);
+  db.prepare("DELETE FROM swap_ratings WHERE swap_id = ?").run(id);
+  db.prepare("DELETE FROM reports WHERE swap_id = ?").run(id);
+  db.prepare("DELETE FROM swaps WHERE id = ?").run(id);
+}
+
+export function insertReport(swapId: string, reporterSession: string, reason: string): boolean {
+  const res = db
+    .prepare(
+      "INSERT OR IGNORE INTO reports (swap_id, reporter_session, reason, created_at) VALUES (?, ?, ?, ?)"
+    )
+    .run(swapId, reporterSession, reason, Date.now());
+  return res.changes > 0;
+}
+
+export function countReports(swapId: string): number {
+  const row = db
+    .prepare("SELECT COUNT(*) AS n FROM reports WHERE swap_id = ?")
+    .get(swapId) as { n: number };
+  return row.n;
+}
+
+export function countRecentReports(sessionId: string, cutoff: number): number {
+  const row = db
+    .prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter_session = ? AND created_at > ?")
+    .get(sessionId, cutoff) as { n: number };
+  return row.n;
+}
+
+export function hideSwap(id: string): void {
+  db.prepare("UPDATE swaps SET status = 'hidden' WHERE id = ?").run(id);
+}
+
+export function addBlock(blockerSession: string, blockedSession: string): void {
+  db.prepare(
+    "INSERT OR IGNORE INTO blocks (blocker_session, blocked_session, created_at) VALUES (?, ?, ?)"
+  ).run(blockerSession, blockedSession, Date.now());
+}
+
+export function getBlockedSessionIds(blockerSession: string): Set<string> {
+  const rows = db
+    .prepare("SELECT blocked_session AS id FROM blocks WHERE blocker_session = ?")
+    .all(blockerSession) as unknown as { id: string }[];
+  return new Set(rows.map((r) => r.id));
+}

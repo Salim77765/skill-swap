@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0b0d10;
+  --foreground: #e8eaed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  overscroll-behavior: none;
+}
+
+/* ---- vibe pins ---- */
+.vibe-pin {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.vibe-pin:hover {
+  transform: scale(1.25);
+}
+.vibe-pin.selected {
+  transform: scale(1.45);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.15), 0 0 18px rgba(255, 255, 255, 0.35);
+}
+.vibe-pin .pin-pulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  opacity: 0.5;
+  animation: pin-pulse 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes pin-pulse {
+  0% { transform: scale(0.6); opacity: 0.6; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* ---- you are here ---- */
+.you-pin {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+.you-pin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #fff;
+  border: 3px solid #0b0d10;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+.you-pin::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  animation: you-pulse 2s ease-out infinite;
+}
+@keyframes you-pulse {
+  0% { transform: scale(0.5); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* ---- glass surfaces ---- */
+.glass {
+  background: rgba(20, 23, 28, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* hide maplibre attribution compactly */
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.4) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
