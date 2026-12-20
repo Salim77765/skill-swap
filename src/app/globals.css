@@ -73,14 +73,11 @@ body {
   border: 2.5px solid var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
   cursor: pointer;
-  transition: scale 0.15s ease;
 }
 /* NB: use the `scale` property, never `transform` — MapLibre positions
    markers via an inline translate() that CSS transforms/animations
-   would override, throwing the pin off its coordinates */
-.vibe-pin:hover {
-  scale: 1.25;
-}
+   would override, throwing the pin off its coordinates. No :hover
+   scaling either — the pulse animation causes hit-test flicker. */
 .vibe-pin.selected {
   scale: 1.45;
   box-shadow: 0 0 0 4px var(--accent), 3px 3px 0 var(--ink);
