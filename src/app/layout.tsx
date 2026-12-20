@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{document.documentElement.dataset.theme=localStorage.getItem("ss_theme")||"spatial"}catch(e){}',
+              'try{document.documentElement.dataset.theme=localStorage.getItem("ss_theme")||"neumorph"}catch(e){}',
           }}
         />
         {children}

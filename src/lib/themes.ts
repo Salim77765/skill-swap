@@ -9,6 +9,12 @@ export interface Theme {
 
 export const THEMES: Theme[] = [
   {
+    id: "neumorph",
+    label: "Neumorph",
+    hint: "soft extruded",
+    swatch: "linear-gradient(135deg,#e0e5ec 60%,#a5b4fc 60%)",
+  },
+  {
     id: "spatial",
     label: "Spatial",
     hint: "dark glass depth",
@@ -32,28 +38,22 @@ export const THEMES: Theme[] = [
     hint: "phosphor crt",
     swatch: "linear-gradient(135deg,#031007 60%,#22ff88 60%)",
   },
-  {
-    id: "neumorph",
-    label: "Neumorph",
-    hint: "soft extruded",
-    swatch: "linear-gradient(135deg,#e0e5ec 60%,#a5b4fc 60%)",
-  },
 ];
 
 const STORAGE_KEY = "ss_theme";
 
 export function getTheme(): ThemeId {
-  if (typeof document === "undefined") return "spatial";
+  if (typeof document === "undefined") return "neumorph";
   const t = document.documentElement.dataset.theme;
-  return THEMES.some((th) => th.id === t) ? (t as ThemeId) : "spatial";
+  return THEMES.some((th) => th.id === t) ? (t as ThemeId) : "neumorph";
 }
 
 export function savedTheme(): ThemeId {
   try {
     const t = localStorage.getItem(STORAGE_KEY);
-    return THEMES.some((th) => th.id === t) ? (t as ThemeId) : "spatial";
+    return THEMES.some((th) => th.id === t) ? (t as ThemeId) : "neumorph";
   } catch {
-    return "spatial";
+    return "neumorph";
   }
 }
 
