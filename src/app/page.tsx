@@ -182,7 +182,14 @@ export default function Home() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (dead || !d?.coordinates?.length) return;
-        setRoutes([{ coordinates: d.coordinates, color: "#7c3aed" }]);
+        // ORS snaps to the nearest walkable point — extend the line to the
+        // exact pin so the route always visually reaches the swap
+        const coords: [number, number][] = [...d.coordinates];
+        const last = coords[coords.length - 1];
+        const dLng = selected.lng! - last[0];
+        const dLat = selected.lat! - last[1];
+        if (Math.hypot(dLng, dLat) > 0.0003) coords.push([selected.lng!, selected.lat!]);
+        setRoutes([{ coordinates: coords, color: "#7c3aed" }]);
         const km = d.distanceM != null ? (d.distanceM / 1000).toFixed(1) : null;
         const mins = d.durationS != null ? Math.round(d.durationS / 60) : null;
         if (km || mins) setRouteLabel(`${km ? `${km} km` : ""}${km && mins ? " · " : ""}${mins ? `~${mins} min walk` : ""}`);
