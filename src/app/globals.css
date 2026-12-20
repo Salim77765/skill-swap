@@ -140,7 +140,7 @@ body {
 .maplibregl-popup-content {
   background: var(--paper);
   border: 2.5px solid var(--ink);
-  border-radius: 18px;
+  border-radius: 22px;
   box-shadow: 3px 3px 0 var(--ink);
   padding: 8px 11px;
 }
