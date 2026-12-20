@@ -89,11 +89,6 @@ body {
   background: #ff5d8f;
   box-shadow: 0 0 0 4px #fff, 0 0 0 7px #ff5d8f, 3px 3px 0 var(--ink);
   scale: 1.45;
-  animation: match-pulse 1.4s ease-in-out infinite;
-}
-@keyframes match-pulse {
-  0%, 100% { scale: 1.45; }
-  50% { scale: 1.7; }
 }
 .vibe-pin .pin-pulse {
   position: absolute;
@@ -155,6 +150,14 @@ body {
 .swap-pop {
   cursor: pointer;
   min-width: 120px;
+}
+.swap-pop.match {
+  animation: pop-zoom 1.6s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+@keyframes pop-zoom {
+ 0%, 100% { scale: 1; }
+  50% { scale: 1.07; }
 }
 .swap-pop-offer {
   font-size: 12px;

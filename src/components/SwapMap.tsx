@@ -137,10 +137,19 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   // leaves the map (clustered or off-screen)
   const showSwapPopup = useCallback((swap: PublicSwap) => {
     const map = mapRef.current;
-    if (!map || popupsRef.current.has(swap.id)) return;
+    if (!map) return;
+    const existing = popupsRef.current.get(swap.id);
+    if (existing) {
+      existing
+        .getElement()
+        ?.querySelector(".swap-pop")
+        ?.classList.toggle("match", highlightIdsRef.current?.has(swap.id) ?? false);
+      return;
+    }
 
     const content = document.createElement("div");
-    content.className = "swap-pop";
+    content.className =
+      "swap-pop" + (highlightIdsRef.current?.has(swap.id) ? " match" : "");
     const offer = document.createElement("p");
     offer.className = "swap-pop-offer";
     offer.textContent = swap.offer;
