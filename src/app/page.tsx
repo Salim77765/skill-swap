@@ -912,7 +912,7 @@ function SwapFeed({
   onSelect: (id: string | null) => void;
 }) {
   const visible = highlightIds ? swaps.filter((s) => highlightIds.has(s.id)) : swaps;
-  const [needMenu, setNeedMenu] = useState<string | null>(null);
+  const [needMenu, setNeedMenu] = useState<{ id: string; top: number; right: number } | null>(null);
   const nearbyNeeds = quickNeeds.filter((n) => !n.mine);
   const myNeeds = quickNeeds.filter((n) => n.mine);
   const needMeta = (n: PublicQuickNeed) =>
@@ -981,8 +981,17 @@ function SwapFeed({
             {myNeeds.map((n) => (
               <div key={n.id} className="brutal-sm relative flex w-52 shrink-0 flex-col gap-1.5 border-[#ffd23f] p-3">
                 <p className="line-clamp-2 text-xs font-semibold leading-snug">{n.text}</p>
-                {n.helperName && needMenu === n.id && (
-                  <div className="brutal-sm absolute right-2 top-8 z-10 flex w-28 flex-col overflow-hidden rounded-xl">
+                {n.helperName && needMenu?.id === n.id && (
+                  <>
+                  <button
+                    className="fixed inset-0 z-40 cursor-default"
+                    onClick={() => setNeedMenu(null)}
+                    aria-label="Close menu"
+                  />
+                  <div
+                    className="brutal-sm fixed z-50 flex w-28 flex-col overflow-hidden rounded-xl"
+                    style={{ top: needMenu.top, right: needMenu.right }}
+                  >
                     <button
                       onClick={() => { setNeedMenu(null); onQuickRoute(n); }}
                       className="px-3 py-2 text-left text-[11px] font-semibold hover:bg-stone-200"
@@ -1008,6 +1017,7 @@ function SwapFeed({
                       Delete
                     </button>
                   </div>
+                  </>
                 )}
                 <div className="mt-auto flex items-center justify-between">
                   <p className="text-[10px] text-stone-500">
@@ -1017,7 +1027,18 @@ function SwapFeed({
                   </p>
                   {n.helperName ? (
                     <button
-                      onClick={() => setNeedMenu(needMenu === n.id ? null : n.id)}
+                      onClick={(e) => {
+                        if (needMenu?.id === n.id) {
+                          setNeedMenu(null);
+                          return;
+                        }
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setNeedMenu({
+                          id: n.id,
+                          top: r.bottom + 6,
+                          right: window.innerWidth - r.right,
+                        });
+                      }}
                       className="brutal-sm rounded-full px-2.5 py-1 text-xs font-bold leading-none text-stone-700"
                       aria-label="Need options"
                     >
