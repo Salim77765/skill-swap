@@ -32,6 +32,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   const markersRef = useRef(new Map<string, maplibregl.Marker>());
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const indexRef = useRef<Supercluster<{ swap: PublicSwap }> | null>(null);
+  const locatedRef = useRef<PublicSwap[]>([]);
   const renderMarkersRef = useRef<() => void>(() => {});
   const onSelectRef = useRef(onSelect);
   const selectedIdRef = useRef(selectedId);
@@ -108,6 +109,37 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     const seen = new Set<string>();
     const markers = markersRef.current;
 
+    const upsertSwapPin = (swap: PublicSwap) => {
+      const color = CATEGORY_COLORS[swap.category];
+      const el = document.createElement("div");
+      el.className =
+        "vibe-pin" +
+        (swap.id === selectedIdRef.current ? " selected" : "") +
+        (swap.status !== "open" ? " done" : "") +
+        (highlightIdsRef.current?.has(swap.id) ? " match" : "");
+      el.style.background = color;
+      el.style.color = color;
+      const pulse = document.createElement("span");
+      pulse.className = "pin-pulse";
+      el.appendChild(pulse);
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        onSelectRef.current(swap.id);
+      });
+
+      const existing = markers.get(swap.id);
+      if (existing) {
+        existing.setLngLat([swap.lng!, swap.lat!]);
+        existing.getElement().className = el.className;
+        existing.getElement().style.background = color;
+      } else {
+        const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([swap.lng!, swap.lat!])
+          .addTo(map);
+        markers.set(swap.id, marker);
+      }
+    };
+
     for (const item of items) {
       const props = item.properties;
       const [lng, lat] = item.geometry.coordinates;
@@ -141,35 +173,16 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
 
       const swap = props.swap;
       if (!swap) continue;
+      upsertSwapPin(swap);
       seen.add(swap.id);
-      const color = CATEGORY_COLORS[swap.category];
-      const el = document.createElement("div");
-      el.className =
-        "vibe-pin" +
-        (swap.id === selectedIdRef.current ? " selected" : "") +
-        (swap.status !== "open" ? " done" : "") +
-        (highlightIdsRef.current?.has(swap.id) ? " match" : "");
-      el.style.background = color;
-      el.style.color = color;
-      const pulse = document.createElement("span");
-      pulse.className = "pin-pulse";
-      el.appendChild(pulse);
-      el.addEventListener("click", (e) => {
-        e.stopPropagation();
-        onSelectRef.current(swap.id);
-      });
+    }
 
-      const existing = markers.get(swap.id);
-      if (existing) {
-        existing.setLngLat([swap.lng!, swap.lat!]);
-        existing.getElement().className = el.className;
-        existing.getElement().style.background = color;
-      } else {
-        const marker = new maplibregl.Marker({ element: el, anchor: "center" })
-          .setLngLat([swap.lng!, swap.lat!])
-          .addTo(map);
-        markers.set(swap.id, marker);
-      }
+    // the selected swap is excluded from clustering — always render its
+    // pin at its exact location so it never drifts into a cluster bubble
+    const sel = locatedRef.current.find((s) => s.id === selectedIdRef.current);
+    if (sel) {
+      upsertSwapPin(sel);
+      seen.add(sel.id);
     }
 
     for (const [key, marker] of markers) {
@@ -184,10 +197,12 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     renderMarkersRef.current = renderMarkers;
   }, [renderMarkers]);
 
-  // rebuild cluster index when swaps change, then re-render
+  // rebuild cluster index when swaps or selection change, then re-render
   useEffect(() => {
-    const features = swaps
-      .filter((s) => s.lat != null && s.lng != null)
+    const located = swaps.filter((s) => s.lat != null && s.lng != null);
+    locatedRef.current = located;
+    const features = located
+      .filter((s) => s.id !== selectedId)
       .map((s) => ({
         type: "Feature" as const,
         properties: { swap: s },
@@ -201,7 +216,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       maxZoom: 15,
     }).load(features);
     renderMarkers();
-  }, [swaps, renderMarkers]);
+  }, [swaps, selectedId, renderMarkers]);
 
   // update selected/highlight styling without rebuilding markers
   useEffect(() => {
