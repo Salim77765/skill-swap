@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fcf0d5;
+  --background: #fdf3de;
   --foreground: #16130e;
   --ink: #16130e;
-  --paper: #fdf6e3;
+  --paper: #fff9ea;
   --accent: #ffd23f;
 }
 
@@ -104,7 +104,7 @@ body {
 
 /* warm cream tint over the light basemap — markers are DOM, unaffected */
 .maplibregl-canvas {
-  filter: sepia(0.36) saturate(0.72) brightness(1.045) hue-rotate(-13deg);
+  filter: sepia(0.33) saturate(0.71) brightness(1.04) hue-rotate(-12deg);
 }
 
 /* ---- cluster bubbles ---- */
