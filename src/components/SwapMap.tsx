@@ -37,6 +37,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   const renderMarkersRef = useRef<() => void>(() => {});
   const popupsRef = useRef(new Map<string, maplibregl.Popup>());
   const pendingClusterRef = useRef<number | null>(null);
+  const markerDownRef = useRef(0);
   const showSwapPopupRef = useRef<(swap: PublicSwap, solo?: boolean) => void>(() => {});
   const onSelectRef = useRef(onSelect);
   const selectedIdRef = useRef(selectedId);
@@ -67,6 +68,9 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       popupsRef.current.clear();
     };
     map.on("click", () => {
+      // clicks on markers get pointer-captured to the canvas — ignore the
+      // synthetic map click that follows a marker press
+      if (Date.now() - markerDownRef.current < 400) return;
       pendingClusterRef.current = null;
       closePopups();
       onSelectRef.current(null);
@@ -255,8 +259,14 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       const pulse = document.createElement("span");
       pulse.className = "pin-pulse";
       el.appendChild(pulse);
-      el.addEventListener("click", (e) => {
+      // block map gestures starting on the pin — otherwise mousedown
+      // bubbles to the canvas, dragPan engages, and mouseup cancels
+      // camera animations / fires a stray map click
+      el.addEventListener("mousedown", (e) => e.stopPropagation());
+      el.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+      el.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
+        markerDownRef.current = Date.now();
         const latest = locatedRef.current.find((s) => s.id === swap.id) ?? swap;
         showSwapPopupRef.current(latest);
       });
@@ -297,9 +307,12 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
         marker.setLngLat([lng, lat]);
         const el = marker.getElement();
         if (el.textContent !== String(count)) el.textContent = String(count);
-        el.onclick = (e) => {
+        el.onmousedown = (e) => e.stopPropagation();
+        el.ontouchstart = (e) => e.stopPropagation();
+        el.onpointerdown = (e) => {
           e.stopPropagation();
           if (props.cluster_id == null) return;
+          markerDownRef.current = Date.now();
           let target = zoom + 2;
           try {
             target = Math.min(Math.max(zoom + 1, separationZoom(props.cluster_id)), 17);
