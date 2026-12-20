@@ -19,7 +19,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const need = getQuickNeed(id);
   if (!need) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  let body: { status?: string; action?: string };
+  let body: { status?: string; action?: string; lat?: number; lng?: number };
   try {
     body = await req.json();
   } catch {
@@ -34,7 +34,17 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       return NextResponse.json({ error: "That's your own need" }, { status: 400 });
     }
     const name = getSession(sessionId)?.display_name ?? null;
-    if (!offerQuickHelp(id, sessionId, name)) {
+    const hLat = body.lat != null && Number.isFinite(Number(body.lat)) ? Number(body.lat) : null;
+    const hLng = body.lng != null && Number.isFinite(Number(body.lng)) ? Number(body.lng) : null;
+    if (
+      !offerQuickHelp(
+        id,
+        sessionId,
+        name,
+        hLat != null && Math.abs(hLat) <= 90 ? hLat : null,
+        hLng != null && Math.abs(hLng) <= 180 ? hLng : null
+      )
+    ) {
       return NextResponse.json({ error: "Need is closed or already has help" }, { status: 409 });
     }
     return NextResponse.json({ ok: true });

@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   const blocked = sessionId ? getBlockedSessionIds(sessionId) : new Set<string>();
 
   const needs: PublicQuickNeed[] = rows
-    .filter((r) => !r.session_id || !blocked.has(r.session_id))
+    .filter((r) => r.status === "open" && (!r.session_id || !blocked.has(r.session_id)))
     .map((r) => ({
       id: r.id,
       text: r.text,
@@ -48,6 +48,10 @@ export async function GET(req: NextRequest) {
       mine: sessionId !== null && r.session_id === sessionId,
       helperName: r.helper_name ?? (r.helper_session ? "someone" : null),
       helperMine: sessionId !== null && r.helper_session === sessionId,
+      helperLat: r.helper_lat,
+      helperLng: r.helper_lng,
+      needLat: r.lat,
+      needLng: r.lng,
       ageMin: timeAgo(Math.max(0, Math.round((Date.now() - r.created_at) / 60000))),
       distanceKm:
         hasViewerLoc

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
 import SwapMap, { type RouteLine } from "@/components/SwapMap";
 import AgeGate from "@/components/AgeGate";
@@ -72,6 +72,8 @@ export default function Home() {
   const swapsLoadedRef = useRef(false);
   const [quickNeeds, setQuickNeeds] = useState<PublicQuickNeed[]>([]);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [quickChatNeed, setQuickChatNeed] = useState<PublicQuickNeed | null>(null);
+  const [quickRoutes, setQuickRoutes] = useState<RouteLine[]>([]);
   const seenQuickRef = useRef<Set<string>>(new Set());
 
   const showToast = useCallback((msg: string) => {
@@ -185,6 +187,8 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "got" }),
       });
+      setQuickRoutes([]);
+      setQuickChatNeed(null);
       fetchQuick();
     } catch {}
   }, [fetchQuick]);
@@ -194,13 +198,55 @@ export default function Home() {
       const res = await fetch(`/api/quick/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "help" }),
+        body: JSON.stringify({ action: "help", lat: loc?.lat, lng: loc?.lng }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) showToast(data.error ?? "Couldn't offer help");
       fetchQuick();
     } catch {}
-  }, [fetchQuick, showToast]);
+  }, [fetchQuick, showToast, loc]);
+
+  // draw the walking route from me to the helper and show it on the map
+  const showQuickRoute = useCallback(
+    async (need: PublicQuickNeed) => {
+      if (!loc) {
+        showToast("Enable location first");
+        return;
+      }
+      // poster routes to the helper; helper routes back to the need's pin
+      const targetLat = need.helperMine ? need.needLat : need.helperLat;
+      const targetLng = need.helperMine ? need.needLng : need.helperLng;
+      if (targetLat == null || targetLng == null) {
+        showToast("Other person's location unknown");
+        return;
+      }
+      setView("map");
+      try {
+        const res = await fetch(
+          `/api/directions?fromLat=${loc.lat}&fromLng=${loc.lng}&toLat=${targetLat}&toLng=${targetLng}&profile=foot-walking`
+        );
+        const d = res.ok ? await res.json() : null;
+        if (!d?.coordinates?.length) {
+          showToast("No walking route found");
+          return;
+        }
+        const coords: [number, number][] = [...d.coordinates];
+        const last = coords[coords.length - 1];
+        if (Math.hypot(targetLng - last[0], targetLat - last[1]) > 0.0003) {
+          coords.push([targetLng, targetLat]);
+        }
+        setQuickRoutes([{ coordinates: coords, color: "#f59e0b" }]);
+        const km = d.distanceM != null ? (d.distanceM / 1000).toFixed(1) : null;
+        const mins = d.durationS != null ? Math.round(d.durationS / 60) : null;
+        showToast(
+          `Route to ${need.helperName ?? "helper"}${km ? ` — ${km} km` : ""}${mins ? ` · ~${mins} min walk` : ""}`
+        );
+      } catch {
+        showToast("Routing unavailable");
+      }
+    },
+    [loc, showToast]
+  );
 
   const deleteQuick = useCallback(async (id: string) => {
     try {
@@ -226,6 +272,7 @@ export default function Home() {
 
   const selected = swaps.find((s) => s.id === selectedId) ?? null;
   const isParty = selected ? selected.mine || selected.acceptedByMe : false;
+  const allRoutes = useMemo(() => [...routes, ...quickRoutes], [routes, quickRoutes]);
 
   // smart search — debounced, highlights matches on the map
   useEffect(() => {
@@ -461,7 +508,7 @@ export default function Home() {
           userLocation={loc}
           selectedId={selectedId}
           highlightIds={highlightIds}
-          routes={routes}
+          routes={allRoutes}
           mapRefOut={mapInstanceRef}
           onSelect={(id) => {
             setSelectedId(id);
@@ -479,6 +526,8 @@ export default function Home() {
           onQuickGot={markQuickGot}
           onQuickDelete={deleteQuick}
           onQuickHelp={offerQuickHelp}
+          onQuickRoute={showQuickRoute}
+          onQuickChat={setQuickChatNeed}
           selectedId={selectedId}
           onSelect={(id) => {
             setSelectedId(id);
@@ -749,7 +798,7 @@ export default function Home() {
 
             {/* chat for participants */}
             {isParty && selected.status !== "open" && (
-              <SwapThread swapId={selected.id} showToast={showToast} />
+              <SwapThread messagesPath={`/api/swaps/${selected.id}/messages`} showToast={showToast} />
             )}
             {!selected.mine && selected.status === "open" && (
               <p className="mt-3 text-[11px] text-stone-500">
@@ -845,6 +894,28 @@ export default function Home() {
         />
       )}
 
+      {/* quick need chat */}
+      {quickChatNeed && (
+        <div className="absolute inset-0 z-20 flex items-end justify-center bg-stone-900/30">
+          <div className="brutal max-h-[80%] w-full max-w-md overflow-y-auto rounded-t-3xl border-b-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="line-clamp-1 text-sm font-bold">⚡ {quickChatNeed.text}</p>
+              <button
+                onClick={() => setQuickChatNeed(null)}
+                className="brutal-sm flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-stone-600"
+                aria-label="Close chat"
+              >
+                ×
+              </button>
+            </div>
+            <SwapThread
+              messagesPath={`/api/quick/${quickChatNeed.id}/messages`}
+              showToast={showToast}
+            />
+          </div>
+        </div>
+      )}
+
       {/* age gate */}
       {!ageOk && <AgeGate onVerified={() => setAgeOk(true)} />}
 
@@ -866,6 +937,8 @@ function SwapFeed({
   onQuickGot,
   onQuickDelete,
   onQuickHelp,
+  onQuickRoute,
+  onQuickChat,
   selectedId,
   onSelect,
 }: {
@@ -876,14 +949,21 @@ function SwapFeed({
   onQuickGot: (id: string) => void;
   onQuickDelete: (id: string) => void;
   onQuickHelp: (id: string) => void;
+  onQuickRoute: (n: PublicQuickNeed) => void;
+  onQuickChat: (n: PublicQuickNeed) => void;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
   const visible = highlightIds ? swaps.filter((s) => highlightIds.has(s.id)) : swaps;
-  const openNeeds = quickNeeds.filter((n) => n.status === "open");
+  const nearbyNeeds = quickNeeds.filter((n) => !n.mine);
+  const myNeeds = quickNeeds.filter((n) => n.mine);
+  const needMeta = (n: PublicQuickNeed) =>
+    `${n.displayName ?? "someone"} · ${
+      n.distanceKm != null ? `${distanceLabel(n.distanceKm)} away` : `within ${n.radiusKm} km`
+    } · ${n.ageMin}`;
   return (
     <div className={`h-full overflow-y-auto pb-28 ${searchOpen ? "pt-36" : "pt-20"}`}>
-      {openNeeds.length > 0 && (
+      {nearbyNeeds.length > 0 && (
         <div className="mx-auto w-full max-w-2xl px-4 pb-3">
           <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
             <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor">
@@ -892,26 +972,81 @@ function SwapFeed({
             Quick needs near you
           </p>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {openNeeds.map((n) => (
-              <div
-                key={n.id}
-                className={`brutal-sm flex w-44 shrink-0 flex-col gap-1.5 p-3 ${
-                  n.mine ? "opacity-90" : ""
-                }`}
-              >
+            {nearbyNeeds.map((n) => (
+              <div key={n.id} className="brutal-sm flex w-44 shrink-0 flex-col gap-1.5 p-3">
+                <p className="line-clamp-2 text-xs font-semibold leading-snug">{n.text}</p>
+                <p className="text-[10px] text-stone-500">{needMeta(n)}</p>
+                {n.helperName ? (
+                  <>
+                    <p className="mt-auto text-[10px] font-semibold text-emerald-700">
+                      🤝 {n.helperMine ? "you offered to help" : `${n.helperName} can help`}
+                    </p>
+                    {n.helperMine && (
+                      <div className="mt-auto flex gap-1.5">
+                        <button
+                          onClick={() => onQuickRoute(n)}
+                          className="brutal-sm flex-1 rounded-full bg-[#ffd23f] px-2 py-1 text-[10px] font-semibold text-stone-900"
+                        >
+                          Route
+                        </button>
+                        <button
+                          onClick={() => onQuickChat(n)}
+                          className="brutal-btn flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                        >
+                          Chat
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <button
+                    onClick={() => onQuickHelp(n.id)}
+                    className="brutal-btn mt-auto rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                  >
+                    I'll help
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {myNeeds.length > 0 && (
+        <div className="mx-auto w-full max-w-2xl px-4 pb-3">
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor">
+              <path d="M7 1L2 7h3l-1 4 5-6H6l1-4z" />
+            </svg>
+            Your needs
+          </p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {myNeeds.map((n) => (
+              <div key={n.id} className="brutal-sm flex w-52 shrink-0 flex-col gap-1.5 border-[#ffd23f] p-3">
                 <p className="line-clamp-2 text-xs font-semibold leading-snug">{n.text}</p>
                 <p className="text-[10px] text-stone-500">
-                  {n.displayName ?? "someone"} ·{" "}
-                  {n.distanceKm != null ? `${distanceLabel(n.distanceKm)} away` : `within ${n.radiusKm} km`} ·{" "}
-                  {n.ageMin}
+                  {n.helperName
+                    ? `🤝 ${n.helperName} can help · ${n.distanceKm != null ? distanceLabel(n.distanceKm) : ""}`
+                    : `waiting for help · within ${n.radiusKm} km · ${n.ageMin}`}
                 </p>
-                {n.mine ? (
+                {n.helperName && (
                   <div className="mt-auto flex gap-1.5">
+                    <button
+                      onClick={() => onQuickRoute(n)}
+                      className="brutal-sm flex-1 rounded-full bg-[#ffd23f] px-2 py-1 text-[10px] font-semibold text-stone-900"
+                    >
+                      Route
+                    </button>
+                    <button
+                      onClick={() => onQuickChat(n)}
+                      className="brutal-sm flex-1 rounded-full bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-800"
+                    >
+                      Chat
+                    </button>
                     <button
                       onClick={() => onQuickGot(n.id)}
                       className="brutal-btn flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
                     >
-                      Got it!
+                      Fixed it
                     </button>
                     <button
                       onClick={() => onQuickDelete(n.id)}
@@ -921,22 +1056,14 @@ function SwapFeed({
                       ×
                     </button>
                   </div>
-                ) : n.helperName ? (
-                  <p className="mt-auto text-[10px] font-semibold text-emerald-700">
-                    🤝 {n.helperMine ? "you offered to help" : `${n.helperName} can help`}
-                  </p>
-                ) : (
-                  <button
-                    onClick={() => onQuickHelp(n.id)}
-                    className="brutal-btn mt-auto rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
-                  >
-                    I'll help
-                  </button>
                 )}
-                {n.mine && n.helperName && (
-                  <p className="text-[10px] font-semibold text-emerald-700">
-                    🤝 {n.helperName} can help — go meet them!
-                  </p>
+                {!n.helperName && (
+                  <button
+                    onClick={() => onQuickDelete(n.id)}
+                    className="brutal-sm mt-auto rounded-full px-2 py-1 text-[10px] text-stone-500"
+                  >
+                    Cancel need
+                  </button>
                 )}
               </div>
             ))}

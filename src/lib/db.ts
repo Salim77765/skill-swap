@@ -89,6 +89,26 @@ try {
 try {
   db.exec("ALTER TABLE quick_needs ADD COLUMN helper_name TEXT");
 } catch {}
+try {
+  db.exec("ALTER TABLE quick_needs ADD COLUMN helper_lat REAL");
+} catch {}
+try {
+  db.exec("ALTER TABLE quick_needs ADD COLUMN helper_lng REAL");
+} catch {}
+
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS quick_messages (
+      id TEXT PRIMARY KEY,
+      need_id TEXT NOT NULL,
+      session_id TEXT,
+      display_name TEXT,
+      body TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_quick_messages_need ON quick_messages(need_id, created_at);
+  `);
+} catch {}
 
 export interface SwapRow {
   id: string;
@@ -337,11 +357,16 @@ export interface QuickNeedRow {
   status: string;
   helper_session: string | null;
   helper_name: string | null;
+  helper_lat: number | null;
+  helper_lng: number | null;
   created_at: number;
 }
 
 export function purgeExpiredQuickNeeds(cutoff: number): void {
   db.prepare("DELETE FROM quick_needs WHERE created_at <= ?").run(cutoff);
+  db.prepare(
+    "DELETE FROM quick_messages WHERE need_id NOT IN (SELECT id FROM quick_needs) OR created_at <= ?"
+  ).run(cutoff);
 }
 
 export function getQuickNeeds(cutoff: number): QuickNeedRow[] {
@@ -376,13 +401,55 @@ export function setQuickNeedStatus(id: string, status: string): boolean {
   return res.changes > 0;
 }
 
-export function offerQuickHelp(id: string, sessionId: string, name: string | null): boolean {
+export function offerQuickHelp(
+  id: string,
+  sessionId: string,
+  name: string | null,
+  lat: number | null,
+  lng: number | null
+): boolean {
   const res = db
     .prepare(
-      "UPDATE quick_needs SET helper_session = ?, helper_name = ? WHERE id = ? AND status = 'open' AND helper_session IS NULL"
+      "UPDATE quick_needs SET helper_session = ?, helper_name = ?, helper_lat = ?, helper_lng = ? WHERE id = ? AND status = 'open' AND helper_session IS NULL"
     )
-    .run(sessionId, name, id);
+    .run(sessionId, name, lat, lng, id);
   return res.changes > 0;
+}
+
+export interface QuickMessageRow {
+  id: string;
+  need_id: string;
+  session_id: string | null;
+  display_name: string | null;
+  body: string;
+  created_at: number;
+}
+
+export function getQuickMessages(needId: string): QuickMessageRow[] {
+  return db
+    .prepare(
+      "SELECT * FROM quick_messages WHERE need_id = ? ORDER BY created_at DESC LIMIT 50"
+    )
+    .all(needId) as unknown as QuickMessageRow[];
+}
+
+export function insertQuickMessage(m: {
+  id: string;
+  needId: string;
+  sessionId: string | null;
+  displayName: string | null;
+  body: string;
+}): void {
+  db.prepare(
+    "INSERT INTO quick_messages (id, need_id, session_id, display_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  ).run(m.id, m.needId, m.sessionId, m.displayName, m.body, Date.now());
+}
+
+export function countRecentQuickMessages(sessionId: string, cutoff: number): number {
+  const row = db
+    .prepare("SELECT COUNT(*) AS n FROM quick_messages WHERE session_id = ? AND created_at > ?")
+    .get(sessionId, cutoff) as { n: number };
+  return row.n;
 }
 
 export function deleteQuickNeed(id: string): void {

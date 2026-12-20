@@ -6,10 +6,10 @@ import { MAX_CHAT_LEN, timeAgo, type PublicMessage } from "@/lib/swaps";
 const POLL_MS = 8000;
 
 export default function SwapThread({
-  swapId,
+  messagesPath,
   showToast,
 }: {
-  swapId: string;
+  messagesPath: string;
   showToast: (msg: string) => void;
 }) {
   const [messages, setMessages] = useState<PublicMessage[]>([]);
@@ -19,14 +19,14 @@ export default function SwapThread({
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/swaps/${swapId}/messages`);
+      const res = await fetch(messagesPath);
       if (!res.ok) return;
       const data = await res.json();
       setMessages(data.messages);
     } catch {
       // keep stale messages
     }
-  }, [swapId]);
+  }, [messagesPath]);
 
   useEffect(() => {
     const first = setTimeout(load, 0);
@@ -48,7 +48,7 @@ export default function SwapThread({
     if (!text || sending) return;
     setSending(true);
     try {
-      const res = await fetch(`/api/swaps/${swapId}/messages`, {
+      const res = await fetch(messagesPath, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ body: text }),

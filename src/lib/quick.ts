@@ -14,6 +14,10 @@ export interface PublicQuickNeed {
   mine: boolean;
   helperName: string | null;
   helperMine: boolean;
+  helperLat: number | null;
+  helperLng: number | null;
+  needLat: number;
+  needLng: number;
   ageMin: string;
   distanceKm: number | null;
 }
