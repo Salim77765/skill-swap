@@ -171,8 +171,14 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [query, loc]);
 
-  // frame all search matches on the map
+  // frame all search matches on the map — from feed, switch to map first
+  const pendingZoomRef = useRef(false);
   const zoomToMatches = useCallback(() => {
+    if (view !== "map") {
+      pendingZoomRef.current = true;
+      setView("map");
+      return;
+    }
     const map = mapInstanceRef.current;
     if (!map || !highlightIds) return;
     const pts = swaps.filter(
@@ -197,7 +203,25 @@ export default function Home() {
       ],
       { padding: 80, maxZoom: 16, duration: 700 }
     );
-  }, [highlightIds, swaps]);
+  }, [highlightIds, swaps, view]);
+
+  // run a deferred zoom once the map has finished mounting
+  useEffect(() => {
+    if (!pendingZoomRef.current || view !== "map") return;
+    let tries = 0;
+    const attempt = () => {
+      if (mapInstanceRef.current) {
+        pendingZoomRef.current = false;
+        zoomToMatches();
+      } else if (++tries < 20) {
+        setTimeout(attempt, 300);
+      } else {
+        pendingZoomRef.current = false;
+      }
+    };
+    const t = setTimeout(attempt, 300);
+    return () => clearTimeout(t);
+  }, [view, zoomToMatches]);
 
   // route from user to selected swap
   useEffect(() => {
@@ -365,6 +389,8 @@ export default function Home() {
       ) : (
         <SwapFeed
           swaps={mineOnly ? swaps.filter((s) => s.mine || s.acceptedByMe) : swaps}
+          highlightIds={highlightIds}
+          searchOpen={searchOpen}
           selectedId={selectedId}
           onSelect={(id) => {
             setSelectedId(id);
@@ -417,9 +443,9 @@ export default function Home() {
       </header>
 
       {/* smart search — collapses to an icon so it doesn't cover the map */}
-      <div className="absolute inset-x-0 top-[4.6rem] z-10 flex justify-center px-4">
+      <div className="pointer-events-none absolute inset-x-0 top-[4.6rem] z-10 flex justify-center px-4">
         {searchOpen ? (
-          <div className="brutal flex w-full max-w-md items-center gap-2 rounded-full px-4 py-2">
+          <div className="pointer-events-auto brutal flex w-full max-w-md items-center gap-2 rounded-full px-4 py-2">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0 text-stone-500">
               <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
               <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -453,7 +479,7 @@ export default function Home() {
         ) : (
           <button
             onClick={() => setSearchOpen(true)}
-            className="brutal flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-200"
+            className="pointer-events-auto brutal flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-200"
             aria-label="Search swaps"
           >
             <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
@@ -722,22 +748,27 @@ export default function Home() {
 
 function SwapFeed({
   swaps,
+  highlightIds,
+  searchOpen,
   selectedId,
   onSelect,
 }: {
   swaps: PublicSwap[];
+  highlightIds: ReadonlySet<string> | null;
+  searchOpen: boolean;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
+  const visible = highlightIds ? swaps.filter((s) => highlightIds.has(s.id)) : swaps;
   return (
-    <div className="h-full overflow-y-auto pb-28 pt-20">
+    <div className={`h-full overflow-y-auto pb-28 ${searchOpen ? "pt-36" : "pt-20"}`}>
       <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-3 px-4 sm:grid-cols-2">
-        {swaps.length === 0 && (
+        {visible.length === 0 && (
           <p className="col-span-full pt-10 text-center text-sm text-stone-500">
-            Nothing here yet — post a swap or check back soon.
+            {highlightIds ? "No matches — try different words." : "Nothing here yet — post a swap or check back soon."}
           </p>
         )}
-        {swaps.map((s) => (
+        {visible.map((s) => (
           <button
             key={s.id}
             onClick={() => onSelect(s.id === selectedId ? null : s.id)}
