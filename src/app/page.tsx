@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type * as maplibregl from "maplibre-gl";
 import SwapMap, { type RouteLine } from "@/components/SwapMap";
 import AgeGate from "@/components/AgeGate";
@@ -47,6 +48,7 @@ const STATUS_LABEL: Record<PublicSwap["status"], string> = {
 };
 
 export default function Home() {
+  const router = useRouter();
   const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
   const [locState, setLocState] = useState<LocState>("pending");
   const [locBannerOff, setLocBannerOff] = useState(false);
@@ -73,7 +75,6 @@ export default function Home() {
   const [quickNeeds, setQuickNeeds] = useState<PublicQuickNeed[]>([]);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickChatNeed, setQuickChatNeed] = useState<PublicQuickNeed | null>(null);
-  const [quickRoutes, setQuickRoutes] = useState<RouteLine[]>([]);
   const seenQuickRef = useRef<Set<string>>(new Set());
 
   const showToast = useCallback((msg: string) => {
@@ -187,7 +188,6 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "got" }),
       });
-      setQuickRoutes([]);
       setQuickChatNeed(null);
       fetchQuick();
     } catch {}
@@ -205,48 +205,6 @@ export default function Home() {
       fetchQuick();
     } catch {}
   }, [fetchQuick, showToast, loc]);
-
-  // draw the walking route from me to the helper and show it on the map
-  const showQuickRoute = useCallback(
-    async (need: PublicQuickNeed) => {
-      if (!loc) {
-        showToast("Enable location first");
-        return;
-      }
-      // poster routes to the helper; helper routes back to the need's pin
-      const targetLat = need.helperMine ? need.needLat : need.helperLat;
-      const targetLng = need.helperMine ? need.needLng : need.helperLng;
-      if (targetLat == null || targetLng == null) {
-        showToast("Other person's location unknown");
-        return;
-      }
-      setView("map");
-      try {
-        const res = await fetch(
-          `/api/directions?fromLat=${loc.lat}&fromLng=${loc.lng}&toLat=${targetLat}&toLng=${targetLng}&profile=foot-walking`
-        );
-        const d = res.ok ? await res.json() : null;
-        if (!d?.coordinates?.length) {
-          showToast("No walking route found");
-          return;
-        }
-        const coords: [number, number][] = [...d.coordinates];
-        const last = coords[coords.length - 1];
-        if (Math.hypot(targetLng - last[0], targetLat - last[1]) > 0.0003) {
-          coords.push([targetLng, targetLat]);
-        }
-        setQuickRoutes([{ coordinates: coords, color: "#f59e0b" }]);
-        const km = d.distanceM != null ? (d.distanceM / 1000).toFixed(1) : null;
-        const mins = d.durationS != null ? Math.round(d.durationS / 60) : null;
-        showToast(
-          `Route to ${need.helperName ?? "helper"}${km ? ` — ${km} km` : ""}${mins ? ` · ~${mins} min walk` : ""}`
-        );
-      } catch {
-        showToast("Routing unavailable");
-      }
-    },
-    [loc, showToast]
-  );
 
   const deleteQuick = useCallback(async (id: string) => {
     try {
@@ -272,7 +230,6 @@ export default function Home() {
 
   const selected = swaps.find((s) => s.id === selectedId) ?? null;
   const isParty = selected ? selected.mine || selected.acceptedByMe : false;
-  const allRoutes = useMemo(() => [...routes, ...quickRoutes], [routes, quickRoutes]);
 
   // smart search — debounced, highlights matches on the map
   useEffect(() => {
@@ -353,36 +310,6 @@ export default function Home() {
     const t = setTimeout(attempt, 300);
     return () => clearTimeout(t);
   }, [view, zoomToMatches]);
-
-  // frame the quick-need helper route once the map is up
-  useEffect(() => {
-    if (quickRoutes.length === 0 || view !== "map") return;
-    let tries = 0;
-    const attempt = () => {
-      const m = mapInstanceRef.current;
-      if (m) {
-        const coords = quickRoutes[0].coordinates;
-        let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
-        for (const [lng, lat] of coords) {
-          w = Math.min(w, lng);
-          s = Math.min(s, lat);
-          e = Math.max(e, lng);
-          n = Math.max(n, lat);
-        }
-        m.fitBounds(
-          [
-            [w, s],
-            [e, n],
-          ],
-          { padding: 80, maxZoom: 16, duration: 700 }
-        );
-      } else if (++tries < 20) {
-        setTimeout(attempt, 300);
-      }
-    };
-    const t = setTimeout(attempt, 300);
-    return () => clearTimeout(t);
-  }, [quickRoutes, view]);
 
   // route from user to selected swap
   useEffect(() => {
@@ -538,7 +465,7 @@ export default function Home() {
           userLocation={loc}
           selectedId={selectedId}
           highlightIds={highlightIds}
-          routes={allRoutes}
+          routes={routes}
           mapRefOut={mapInstanceRef}
           onSelect={(id) => {
             setSelectedId(id);
@@ -556,7 +483,7 @@ export default function Home() {
           onQuickGot={markQuickGot}
           onQuickDelete={deleteQuick}
           onQuickHelp={offerQuickHelp}
-          onQuickRoute={showQuickRoute}
+          onQuickRoute={(n) => router.push(`/meet/${n.id}`)}
           onQuickChat={setQuickChatNeed}
           selectedId={selectedId}
           onSelect={(id) => {
