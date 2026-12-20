@@ -354,6 +354,36 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [view, zoomToMatches]);
 
+  // frame the quick-need helper route once the map is up
+  useEffect(() => {
+    if (quickRoutes.length === 0 || view !== "map") return;
+    let tries = 0;
+    const attempt = () => {
+      const m = mapInstanceRef.current;
+      if (m) {
+        const coords = quickRoutes[0].coordinates;
+        let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+        for (const [lng, lat] of coords) {
+          w = Math.min(w, lng);
+          s = Math.min(s, lat);
+          e = Math.max(e, lng);
+          n = Math.max(n, lat);
+        }
+        m.fitBounds(
+          [
+            [w, s],
+            [e, n],
+          ],
+          { padding: 80, maxZoom: 16, duration: 700 }
+        );
+      } else if (++tries < 20) {
+        setTimeout(attempt, 300);
+      }
+    };
+    const t = setTimeout(attempt, 300);
+    return () => clearTimeout(t);
+  }, [quickRoutes, view]);
+
   // route from user to selected swap
   useEffect(() => {
     if (!selected || selected.remote || selected.lat == null || selected.lng == null || !loc) {

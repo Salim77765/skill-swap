@@ -378,7 +378,8 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     }
   }, [selectedId, highlightIds, swaps]);
 
-  // draw/clear route lines
+  // draw/clear route lines — rerun once the map finishes loading so
+  // routes set before mount (e.g. quick-need routes) still render
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -432,7 +433,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       map.once("load", apply);
       map.once("styledata", apply);
     }
-  }, [routes]);
+  }, [routes, mapReady]);
 
   // you-are-here marker
   useEffect(() => {
