@@ -149,8 +149,17 @@ body {
   cursor: pointer;
   min-width: 120px;
 }
+.maplibregl-popup-content:has(.swap-pop.match) {
+  background: #efdcae !important;
+}
+.maplibregl-popup:has(.swap-pop.match) .maplibregl-popup-tip {
+  border-top-color: #efdcae !important;
+  border-bottom-color: #efdcae !important;
+  border-left-color: #efdcae !important;
+  border-right-color: #efdcae !important;
+}
 .swap-pop.match {
-  background: #efdcae;
+  background: transparent;
 }
 .swap-pop-offer {
   font-size: 12px;
