@@ -57,6 +57,7 @@ export default function Home() {
   const [myRating, setMyRating] = useState<{ rating: number | null; completed: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [mineOnly, setMineOnly] = useState(false);
   const [searchCount, setSearchCount] = useState<number | null>(null);
   const [highlightIds, setHighlightIds] = useState<Set<string> | null>(null);
@@ -385,29 +386,52 @@ export default function Home() {
         </div>
       </header>
 
-      {/* smart search */}
+      {/* smart search — collapses to an icon so it doesn't cover the map */}
       <div className="absolute inset-x-0 top-[4.6rem] z-10 flex justify-center px-4">
-        <div className="brutal flex w-full max-w-md items-center gap-2 rounded-full px-4 py-2">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0 text-stone-500">
-            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder='Try: "someone to fix my laptop nearby"'
-            className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400"
-          />
-          {query && (
+        {searchOpen ? (
+          <div className="brutal flex w-full max-w-md items-center gap-2 rounded-full px-4 py-2">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0 text-stone-500">
+              <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder='Try: "someone to fix my laptop nearby"'
+              className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400"
+            />
+            {query && (
+              <button
+                onClick={() => setQuery("")}
+                className="shrink-0 text-stone-400 transition hover:text-stone-800"
+                aria-label="Clear search"
+              >
+                ×
+              </button>
+            )}
             <button
-              onClick={() => setQuery("")}
-              className="shrink-0 text-stone-400 transition hover:text-stone-800"
-              aria-label="Clear search"
+              onClick={() => setSearchOpen(false)}
+              className="shrink-0 text-stone-500 transition hover:text-stone-900"
+              aria-label="Close search"
             >
-              ×
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="brutal flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-200"
+            aria-label="Search swaps"
+          >
+            <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+              <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
       </div>
       {searchCount != null && (
         <div className="absolute left-1/2 top-[8.2rem] z-10 -translate-x-1/2">
