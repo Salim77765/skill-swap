@@ -5,6 +5,7 @@ import {
   setQuickNeedStatus,
   deleteQuickNeed,
   offerQuickHelp,
+  addQuickNeedDecline,
   getSession,
 } from "@/lib/db";
 
@@ -24,6 +25,17 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  if (body.action === "cant") {
+    // "I can't help" — hides the need for this user only; others still get notified
+    if (!sessionId) {
+      return NextResponse.json({ error: "Session required" }, { status: 401 });
+    }
+    if (need.session_id === sessionId || need.helper_session === sessionId) {
+      return NextResponse.json({ error: "Not applicable" }, { status: 400 });
+    }
+    addQuickNeedDecline(id, sessionId);
+    return NextResponse.json({ ok: true });
   }
   if (body.action === "help") {
     // anyone nearby can offer to help — first offer wins

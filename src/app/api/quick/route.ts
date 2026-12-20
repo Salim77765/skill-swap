@@ -9,6 +9,7 @@ import {
   countRecentQuickNeeds,
   purgeExpiredQuickNeeds,
   getBlockedSessionIds,
+  getDeclinedNeedIds,
 } from "@/lib/db";
 import { distanceKm, timeAgo } from "@/lib/swaps";
 import {
@@ -36,15 +37,21 @@ export async function GET(req: NextRequest) {
   purgeExpiredQuickNeeds(cutoff);
   const rows = getQuickNeeds(cutoff);
   const blocked = sessionId ? getBlockedSessionIds(sessionId) : new Set<string>();
+  const declined = sessionId ? getDeclinedNeedIds(sessionId) : new Set<string>();
 
   const needs: PublicQuickNeed[] = rows
-    .filter((r) => r.status === "open" && (!r.session_id || !blocked.has(r.session_id)))
+    .filter(
+      (r) =>
+        r.status === "open" &&
+        !declined.has(r.id) &&
+        (!r.session_id || !blocked.has(r.session_id))
+    )
     .map((r) => ({
       id: r.id,
       text: r.text,
       radiusKm: r.radius_km,
       displayName: r.display_name,
-      status: r.status === "got" ? "got" : "open",
+      status: r.status === "got" ? ("got" as const) : ("open" as const),
       mine: sessionId !== null && r.session_id === sessionId,
       helperName: r.helper_name ?? (r.helper_session ? "someone" : null),
       helperMine: sessionId !== null && r.helper_session === sessionId,

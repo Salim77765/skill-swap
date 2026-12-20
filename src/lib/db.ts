@@ -107,6 +107,13 @@ try {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_quick_messages_need ON quick_messages(need_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS quick_need_declines (
+      need_id TEXT NOT NULL,
+      session_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (need_id, session_id)
+    );
   `);
 } catch {}
 
@@ -443,6 +450,19 @@ export function insertQuickMessage(m: {
   db.prepare(
     "INSERT INTO quick_messages (id, need_id, session_id, display_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)"
   ).run(m.id, m.needId, m.sessionId, m.displayName, m.body, Date.now());
+}
+
+export function addQuickNeedDecline(needId: string, sessionId: string): void {
+  db.prepare(
+    "INSERT OR IGNORE INTO quick_need_declines (need_id, session_id, created_at) VALUES (?, ?, ?)"
+  ).run(needId, sessionId, Date.now());
+}
+
+export function getDeclinedNeedIds(sessionId: string): Set<string> {
+  const rows = db
+    .prepare("SELECT need_id AS id FROM quick_need_declines WHERE session_id = ?")
+    .all(sessionId) as unknown as { id: string }[];
+  return new Set(rows.map((r) => r.id));
 }
 
 export function countRecentQuickMessages(sessionId: string, cutoff: number): number {

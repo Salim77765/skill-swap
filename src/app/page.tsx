@@ -201,6 +201,18 @@ export default function Home() {
     } catch {}
   }, [fetchQuick, showToast, loc]);
 
+  const declineQuick = useCallback(async (id: string) => {
+    try {
+      await fetch(`/api/quick/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cant" }),
+      });
+      showToast("Okay — we'll keep looking");
+      fetchQuick();
+    } catch {}
+  }, [fetchQuick, showToast]);
+
   const deleteQuick = useCallback(async (id: string) => {
     try {
       await fetch(`/api/quick/${id}`, { method: "DELETE" });
@@ -478,6 +490,7 @@ export default function Home() {
           onQuickGot={markQuickGot}
           onQuickDelete={deleteQuick}
           onQuickHelp={offerQuickHelp}
+          onQuickCant={declineQuick}
           onQuickRoute={(n) => router.push(`/meet/${n.id}`)}
           onQuickChat={setQuickChatNeed}
           selectedId={selectedId}
@@ -889,6 +902,7 @@ function SwapFeed({
   onQuickGot,
   onQuickDelete,
   onQuickHelp,
+  onQuickCant,
   onQuickRoute,
   onQuickChat,
   selectedId,
@@ -901,6 +915,7 @@ function SwapFeed({
   onQuickGot: (id: string) => void;
   onQuickDelete: (id: string) => void;
   onQuickHelp: (id: string) => void;
+  onQuickCant: (id: string) => void;
   onQuickRoute: (n: PublicQuickNeed) => void;
   onQuickChat: (n: PublicQuickNeed) => void;
   selectedId: string | null;
@@ -952,12 +967,20 @@ function SwapFeed({
                     )}
                   </>
                 ) : (
-                  <button
-                    onClick={() => onQuickHelp(n.id)}
-                    className="brutal-btn mt-auto rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
-                  >
-                    I'll help
-                  </button>
+                  <div className="mt-auto flex gap-1.5">
+                    <button
+                      onClick={() => onQuickHelp(n.id)}
+                      className="brutal-btn flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                    >
+                      I'll help
+                    </button>
+                    <button
+                      onClick={() => onQuickCant(n.id)}
+                      className="brutal-sm flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-500"
+                    >
+                      Can't
+                    </button>
+                  </div>
                 )}
               </div>
             ))}
