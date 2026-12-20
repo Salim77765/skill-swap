@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0b0d10;
-  --foreground: #e8eaed;
+  --background: #fff3d6;
+  --foreground: #16130e;
+  --ink: #16130e;
+  --paper: #fffdf5;
+  --accent: #ffd23f;
 }
 
 @theme inline {
@@ -19,14 +22,56 @@ body {
   overscroll-behavior: none;
 }
 
-/* ---- vibe pins ---- */
+/* ---- neubrutalist surfaces ---- */
+.brutal {
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.brutal-sm {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.brutal-btn {
+  background: var(--accent);
+  border: 2.5px solid var(--ink);
+  border-radius: 9999px;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.brutal-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.brutal-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.brutal-btn:disabled {
+  opacity: 0.45;
+  transform: none;
+}
+.brutal-input {
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+.brutal-input:focus {
+  outline: none;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* ---- swap pins ---- */
 .vibe-pin {
   position: relative;
   width: 18px;
   height: 18px;
   border-radius: 9999px;
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.5);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
   cursor: pointer;
   transition: transform 0.15s ease;
 }
@@ -35,13 +80,16 @@ body {
 }
 .vibe-pin.selected {
   transform: scale(1.45);
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.15), 0 0 18px rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px var(--accent), 3px 3px 0 var(--ink);
+}
+.vibe-pin.done {
+  opacity: 0.55;
 }
 .vibe-pin .pin-pulse {
   position: absolute;
   inset: -6px;
   border-radius: 9999px;
-  border: 2px solid currentColor;
+  border: 2px solid var(--ink);
   opacity: 0.5;
   animation: pin-pulse 2.4s ease-out infinite;
   pointer-events: none;
@@ -62,16 +110,16 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: #fff;
-  border: 3px solid #0b0d10;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+  background: var(--accent);
+  border: 3px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
 }
 .you-pin::after {
   content: "";
   position: absolute;
   inset: -8px;
   border-radius: 9999px;
-  border: 2px solid rgba(255, 255, 255, 0.8);
+  border: 2px solid var(--ink);
   animation: you-pulse 2s ease-out infinite;
 }
 @keyframes you-pulse {
@@ -79,19 +127,17 @@ body {
   100% { transform: scale(1.5); opacity: 0; }
 }
 
-/* ---- glass surfaces ---- */
-.glass {
-  background: rgba(20, 23, 28, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 /* hide maplibre attribution compactly */
 .maplibregl-ctrl-attrib {
   font-size: 10px;
-  background: rgba(0, 0, 0, 0.4) !important;
+  background: rgba(255, 255, 255, 0.8) !important;
 }
 .maplibregl-ctrl-attrib a {
-  color: rgba(255, 255, 255, 0.5) !important;
+  color: #16130e !important;
+}
+.maplibregl-ctrl-group {
+  border: 2px solid var(--ink) !important;
+  box-shadow: 3px 3px 0 var(--ink) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
 }

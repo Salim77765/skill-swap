@@ -6,7 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { PublicSwap } from "@/lib/swaps";
 import { CATEGORY_COLORS } from "@/lib/swaps";
 
-const MAP_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+const MAP_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 const WORKER_URL = "/maplibre-gl-worker.mjs";
 
 maplibregl.setWorkerUrl(WORKER_URL);

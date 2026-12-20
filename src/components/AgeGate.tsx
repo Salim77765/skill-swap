@@ -40,16 +40,16 @@ export default function AgeGate({ onVerified }: { onVerified: () => void }) {
   };
 
   const selectCls =
-    "w-full rounded-xl bg-white/5 px-3 py-2.5 text-sm outline-none focus:bg-white/10 [&>option]:bg-[#14171c]";
+    "w-full rounded-xl bg-stone-100 px-3 py-2.5 text-sm outline-none focus:bg-stone-200 [&>option]:bg-[#14171c]";
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm">
-      <div className="glass w-full max-w-xs rounded-3xl p-6">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-xl font-bold">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-900/40 p-6 backdrop-blur-sm">
+      <div className="brutal w-full max-w-xs rounded-3xl p-6">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-200 text-xl font-bold">
           18+
         </div>
         <h2 className="text-center text-base font-semibold">Adults only</h2>
-        <p className="mt-1.5 text-center text-xs leading-relaxed text-white/50">
+        <p className="mt-1.5 text-center text-xs leading-relaxed text-stone-500">
           skill swap is strictly for people 18 and older. Enter your
           birthdate to continue.
         </p>
@@ -76,7 +76,7 @@ export default function AgeGate({ onVerified }: { onVerified: () => void }) {
         </div>
 
         {error && (
-          <p className="mt-3 text-center text-xs text-red-400">
+          <p className="mt-3 text-center text-xs text-red-600">
             You must be 18 or older to use this app.
           </p>
         )}
@@ -84,7 +84,7 @@ export default function AgeGate({ onVerified }: { onVerified: () => void }) {
         <button
           onClick={submit}
           disabled={!day || !month || !year}
-          className="mt-4 w-full rounded-full bg-white py-2.5 text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-40"
+          className="mt-4 w-full brutal-btn py-2.5 text-sm font-semibold text-stone-900 disabled:opacity-40"
         >
           Continue
         </button>

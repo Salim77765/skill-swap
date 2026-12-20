@@ -68,27 +68,27 @@ export default function SwapThread({
   };
 
   return (
-    <div className="mt-3 border-t border-white/5 pt-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-white/40">Chat</p>
+    <div className="mt-3 border-t border-stone-300 pt-3">
+      <p className="text-[11px] font-medium uppercase tracking-wider text-stone-500">Chat</p>
       <div
         ref={listRef}
         className="mt-2 max-h-44 space-y-2 overflow-y-auto pr-1"
       >
         {messages.length === 0 && (
-          <p className="text-xs text-white/30">No messages yet — say hi.</p>
+          <p className="text-xs text-stone-400">No messages yet — say hi.</p>
         )}
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
             <div
               className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-xs ${
-                m.mine ? "bg-white/15 text-white" : "bg-white/5 text-white/80"
+                m.mine ? "bg-stone-300 text-stone-900" : "bg-stone-100 text-stone-800"
               }`}
             >
               {!m.mine && m.displayName && (
-                <p className="mb-0.5 text-[10px] font-medium text-white/40">{m.displayName}</p>
+                <p className="mb-0.5 text-[10px] font-medium text-stone-500">{m.displayName}</p>
               )}
               <p className="leading-snug">{m.body}</p>
-              <p className={`mt-0.5 text-[9px] ${m.mine ? "text-white/40" : "text-white/30"}`}>
+              <p className={`mt-0.5 text-[9px] ${m.mine ? "text-stone-500" : "text-stone-400"}`}>
                 {timeAgo(m.ageMin)}
               </p>
             </div>
@@ -101,12 +101,12 @@ export default function SwapThread({
           onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHAT_LEN))}
           onKeyDown={(e) => e.key === "Enter" && send()}
           placeholder="Message…"
-          className="min-w-0 flex-1 rounded-full bg-white/5 px-3 py-2 text-xs outline-none placeholder:text-white/30 focus:bg-white/10"
+          className="min-w-0 flex-1 rounded-full bg-stone-100 px-3 py-2 text-xs outline-none placeholder:text-stone-400 focus:bg-stone-200"
         />
         <button
           onClick={send}
           disabled={!draft.trim() || sending}
-          className="rounded-full bg-white px-3 py-2 text-xs font-semibold text-black transition hover:bg-white/90 disabled:opacity-40"
+          className="brutal-btn px-3 py-2 text-xs font-semibold text-stone-900 disabled:opacity-40"
         >
           Send
         </button>

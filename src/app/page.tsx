@@ -28,9 +28,9 @@ function distanceLabel(km: number): string {
 
 function Stars({ value }: { value: number }) {
   return (
-    <span className="text-amber-300">
+    <span className="text-amber-700">
       {"★".repeat(Math.round(value))}
-      <span className="text-white/20">{"★".repeat(5 - Math.round(value))}</span>
+      <span className="text-stone-300">{"★".repeat(5 - Math.round(value))}</span>
     </span>
   );
 }
@@ -44,7 +44,7 @@ const STATUS_LABEL: Record<PublicSwap["status"], string> = {
 export default function Home() {
   const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
   const [locState, setLocState] = useState<LocState>("pending");
-  const [view, setView] = useState<ViewMode>("feed");
+  const [view, setView] = useState<ViewMode>("map");
   const [swaps, setSwaps] = useState<PublicSwap[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [composeOpen, setComposeOpen] = useState(false);
@@ -275,9 +275,9 @@ export default function Home() {
 
       {/* header */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="glass pointer-events-auto rounded-2xl px-4 py-2.5">
+        <div className="brutal pointer-events-auto rounded-2xl px-4 py-2.5">
           <h1 className="text-sm font-semibold tracking-tight">skill swap</h1>
-          <p className="text-[11px] text-white/50">
+          <p className="text-[11px] text-stone-500">
             {myRating?.rating != null
               ? `you: ${myRating.rating}★ · ${myRating.completed} done`
               : locState === "ok"
@@ -288,13 +288,13 @@ export default function Home() {
         <div className="pointer-events-auto flex gap-2">
           <button
             onClick={() => setView(view === "feed" ? "map" : "feed")}
-            className="glass rounded-full px-4 py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
+            className="brutal rounded-full px-4 py-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-200"
           >
             {view === "feed" ? "Map" : "Feed"}
           </button>
           <button
             onClick={requestLocation}
-            className="glass rounded-full px-4 py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
+            className="brutal rounded-full px-4 py-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-200"
           >
             Recenter
           </button>
@@ -303,15 +303,15 @@ export default function Home() {
 
       {/* location denied */}
       {locState === "denied" && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 p-6">
-          <div className="glass w-full max-w-xs rounded-3xl p-6 text-center">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-stone-900/30 p-6">
+          <div className="brutal w-full max-w-xs rounded-3xl p-6 text-center">
             <h2 className="text-base font-semibold">Location helps</h2>
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-stone-600">
               Enable location to find swaps near you — remote swaps work without it.
             </p>
             <button
               onClick={requestLocation}
-              className="mt-5 w-full rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90"
+              className="mt-5 w-full brutal-btn px-4 py-2.5 text-sm font-semibold text-stone-900"
             >
               Try again
             </button>
@@ -322,7 +322,7 @@ export default function Home() {
       {/* empty state */}
       {swapsLoadedRef.current && swaps.length === 0 && !selected && !composeOpen && (
         <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex justify-center">
-          <div className="glass rounded-full px-4 py-2 text-xs text-white/60">
+          <div className="brutal rounded-full px-4 py-2 text-xs text-stone-600">
             No swaps yet — post the first one
           </div>
         </div>
@@ -331,7 +331,7 @@ export default function Home() {
       {/* selected swap card */}
       {selected && (
         <div className="absolute inset-x-0 bottom-0 z-20 max-h-[75%] overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="glass mx-auto w-full max-w-md rounded-3xl p-5">
+          <div className="brutal mx-auto w-full max-w-md rounded-3xl p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -339,16 +339,16 @@ export default function Home() {
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ background: CATEGORY_COLORS[selected.category] }}
                   />
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-white/50">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-stone-500">
                     {SWAP_CATEGORIES.find((c) => c.id === selected.category)?.label}
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                       selected.status === "open"
-                        ? "bg-emerald-400/15 text-emerald-300"
+                        ? "bg-emerald-300/15 text-emerald-700"
                         : selected.status === "accepted"
-                          ? "bg-amber-400/15 text-amber-300"
-                          : "bg-white/10 text-white/60"
+                          ? "bg-amber-400/15 text-amber-700"
+                          : "bg-stone-200 text-stone-600"
                     }`}
                   >
                     {STATUS_LABEL[selected.status]}
@@ -356,15 +356,15 @@ export default function Home() {
                 </div>
                 <div className="mt-2 space-y-1.5">
                   <p className="text-sm leading-snug">
-                    <span className="text-white/40">I offer: </span>
+                    <span className="text-stone-500">I offer: </span>
                     <span className="font-medium">{selected.offer}</span>
                   </p>
                   <p className="text-sm leading-snug">
-                    <span className="text-white/40">I want: </span>
+                    <span className="text-stone-500">I want: </span>
                     <span className="font-medium">{selected.want}</span>
                   </p>
                 </div>
-                <p className="mt-2 text-xs text-white/50">
+                <p className="mt-2 text-xs text-stone-500">
                   {selected.displayName ?? "anonymous"} ·{" "}
                   {selected.remote
                     ? "remote / online"
@@ -381,7 +381,7 @@ export default function Home() {
               </div>
               <button
                 onClick={() => setSelectedId(null)}
-                className="shrink-0 rounded-full p-1.5 text-white/50 transition hover:bg-white/10 hover:text-white"
+                className="shrink-0 rounded-full p-1.5 text-stone-500 transition hover:bg-stone-200 hover:text-stone-900"
                 aria-label="Close"
               >
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -397,8 +397,8 @@ export default function Home() {
                   onClick={() => removeSwap(selected)}
                   className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                     deleteArmed
-                      ? "bg-red-500/20 text-red-300"
-                      : "bg-white/5 text-white/50 hover:bg-red-500/10 hover:text-red-300"
+                      ? "bg-red-400/20 text-red-600"
+                      : "bg-stone-100 text-stone-500 hover:bg-red-400/10 hover:text-red-600"
                   }`}
                 >
                   {deleteArmed ? "Sure?" : "Remove"}
@@ -407,7 +407,7 @@ export default function Home() {
               {!selected.mine && selected.status === "open" && (
                 <button
                   onClick={() => acceptSwap(selected)}
-                  className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-white/90"
+                  className="brutal-btn px-4 py-2 text-sm font-semibold text-stone-900"
                 >
                   Accept swap
                 </button>
@@ -415,19 +415,19 @@ export default function Home() {
               {isParty && selected.status === "accepted" && (
                 <button
                   onClick={() => completeSwap(selected)}
-                  className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-300"
+                  className="rounded-full bg-emerald-300 px-4 py-2 text-sm font-semibold text-stone-900 transition hover:bg-emerald-300"
                 >
                   Mark done
                 </button>
               )}
               {isParty && selected.status === "done" && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-white/40">Rate:</span>
+                  <span className="text-[11px] text-stone-500">Rate:</span>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       key={n}
                       onClick={() => rateSwap(selected, n)}
-                      className="text-lg leading-none text-amber-300/60 transition hover:text-amber-300"
+                      className="text-lg leading-none text-amber-700/60 transition hover:text-amber-700"
                     >
                       ★
                     </button>
@@ -436,7 +436,7 @@ export default function Home() {
               )}
               <button
                 onClick={() => setComposeOpen(true)}
-                className="ml-auto rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white/80 transition hover:bg-white/15"
+                className="ml-auto rounded-full bg-stone-200 px-4 py-2 text-sm font-medium text-stone-800 transition hover:bg-stone-300"
               >
                 Post a swap
               </button>
@@ -447,29 +447,29 @@ export default function Home() {
               <SwapThread swapId={selected.id} showToast={showToast} />
             )}
             {!selected.mine && selected.status === "open" && (
-              <p className="mt-3 text-[11px] text-white/40">
+              <p className="mt-3 text-[11px] text-stone-500">
                 Accept to unlock chat and plan the swap.
               </p>
             )}
 
             {/* report / block */}
             {!selected.mine && (
-              <div className="mt-3 border-t border-white/5 pt-3">
+              <div className="mt-3 border-t border-stone-300 pt-3">
                 {reporting === selected.id ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] text-white/40">Report for:</span>
+                    <span className="text-[11px] text-stone-500">Report for:</span>
                     {REPORT_REASONS.map((r) => (
                       <button
                         key={r.id}
                         onClick={() => sendReport(selected, r.id)}
-                        className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium text-white/70 transition hover:bg-white/20"
+                        className="rounded-full bg-stone-200 px-3 py-1 text-[11px] font-medium text-stone-700 transition hover:bg-stone-300"
                       >
                         {r.label}
                       </button>
                     ))}
                     <button
                       onClick={() => setReporting(null)}
-                      className="text-[11px] text-white/40 hover:text-white/70"
+                      className="text-[11px] text-stone-500 hover:text-stone-700"
                     >
                       cancel
                     </button>
@@ -478,14 +478,14 @@ export default function Home() {
                   <div className="flex justify-end gap-4">
                     <button
                       onClick={() => setReporting(selected.id)}
-                      className="text-[11px] text-white/40 transition hover:text-white/70"
+                      className="text-[11px] text-stone-500 transition hover:text-stone-700"
                     >
                       Report
                     </button>
                     <button
                       onClick={() => blockUser(selected)}
                       className={`text-[11px] transition ${
-                        blockArmed ? "font-medium text-red-300" : "text-white/40 hover:text-red-300"
+                        blockArmed ? "font-medium text-red-600" : "text-stone-500 hover:text-red-600"
                       }`}
                     >
                       {blockArmed ? "Block?" : "Block"}
@@ -502,7 +502,7 @@ export default function Home() {
       {!composeOpen && !selected && (
         <button
           onClick={() => setComposeOpen(true)}
-          className="glass absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full px-6 py-3 text-sm font-semibold shadow-lg transition hover:bg-white/15"
+          className="brutal absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full px-6 py-3 text-sm font-semibold shadow-lg transition hover:bg-stone-300"
           style={{ bottom: "max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem))" }}
         >
           + Propose a swap
@@ -530,7 +530,7 @@ export default function Home() {
 
       {/* toast */}
       {toast && (
-        <div className="glass absolute left-1/2 top-20 z-30 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-medium">
+        <div className="brutal absolute left-1/2 top-20 z-30 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-medium">
           {toast}
         </div>
       )}
@@ -554,8 +554,8 @@ function SwapFeed({
           <button
             key={s.id}
             onClick={() => onSelect(s.id === selectedId ? null : s.id)}
-            className={`glass rounded-3xl p-4 text-left transition hover:bg-white/10 ${
-              s.id === selectedId ? "ring-1 ring-white/30" : ""
+            className={`brutal rounded-3xl p-4 text-left transition hover:bg-stone-200 ${
+              s.id === selectedId ? "ring-1 ring-stone-400" : ""
             }`}
           >
             <div className="flex items-center gap-2">
@@ -563,16 +563,16 @@ function SwapFeed({
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ background: CATEGORY_COLORS[s.category] }}
               />
-              <span className="text-[11px] font-medium uppercase tracking-wider text-white/50">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-stone-500">
                 {SWAP_CATEGORIES.find((c) => c.id === s.category)?.label}
               </span>
-              <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/60">
+              <span className="ml-auto rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
                 {STATUS_LABEL[s.status]}
               </span>
             </div>
             <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug">{s.offer}</p>
-            <p className="mt-1 line-clamp-1 text-xs text-white/50">⇄ {s.want}</p>
-            <p className="mt-2 text-[11px] text-white/40">
+            <p className="mt-1 line-clamp-1 text-xs text-stone-500">⇄ {s.want}</p>
+            <p className="mt-2 text-[11px] text-stone-500">
               {s.displayName ?? "anonymous"} ·{" "}
               {s.remote ? "remote" : s.distanceKm != null ? distanceLabel(s.distanceKm) : "—"}{" "}
               · {timeAgo(s.ageMin)}
@@ -644,23 +644,23 @@ function ComposeSheet({
   };
 
   return (
-    <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/50">
-      <div className="glass max-h-[85%] w-full max-w-md overflow-y-auto rounded-t-3xl border-b-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
-        <p className="text-xs text-white/50">Propose a swap — what you'll do ⇄ what you want.</p>
+    <div className="absolute inset-0 z-20 flex items-end justify-center bg-stone-900/30">
+      <div className="brutal max-h-[85%] w-full max-w-md overflow-y-auto rounded-t-3xl border-b-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-stone-300" />
+        <p className="text-xs text-stone-500">Propose a swap — what you'll do ⇄ what you want.</p>
 
         <input
           ref={offerRef}
           value={offer}
           onChange={(e) => setOffer(e.target.value.slice(0, MAX_SWAP_TEXT_LEN))}
           placeholder="I offer: e.g. fix your laptop"
-          className="mt-3 w-full rounded-xl bg-white/5 px-3 py-2.5 text-sm outline-none placeholder:text-white/30 focus:bg-white/10"
+          className="mt-3 w-full rounded-xl bg-stone-100 px-3 py-2.5 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-200"
         />
         <input
           value={want}
           onChange={(e) => setWant(e.target.value.slice(0, MAX_SWAP_TEXT_LEN))}
           placeholder="I want: e.g. design my portfolio"
-          className="mt-2 w-full rounded-xl bg-white/5 px-3 py-2.5 text-sm outline-none placeholder:text-white/30 focus:bg-white/10"
+          className="mt-2 w-full rounded-xl bg-stone-100 px-3 py-2.5 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-200"
         />
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -669,7 +669,7 @@ function ComposeSheet({
               key={c.id}
               onClick={() => setCategory(c.id)}
               className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                category === c.id ? "bg-white text-black" : "bg-white/10 text-white/70 hover:bg-white/15"
+                category === c.id ? "bg-[#ffd23f] text-stone-900" : "bg-stone-200 text-stone-700 hover:bg-stone-300"
               }`}
             >
               <span
@@ -685,7 +685,7 @@ function ComposeSheet({
           <button
             onClick={() => setRemote(true)}
             className={`flex-1 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              remote ? "bg-white/15 text-white" : "bg-white/5 text-white/50"
+              remote ? "bg-stone-300 text-stone-900" : "bg-stone-100 text-stone-500"
             }`}
           >
             Remote / online
@@ -693,7 +693,7 @@ function ComposeSheet({
           <button
             onClick={() => setRemote(false)}
             className={`flex-1 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              !remote ? "bg-white/15 text-white" : "bg-white/5 text-white/50"
+              !remote ? "bg-stone-300 text-stone-900" : "bg-stone-100 text-stone-500"
             }`}
           >
             Near me{loc ? "" : " (needs location)"}
@@ -705,20 +705,20 @@ function ComposeSheet({
           onChange={(e) => setName(e.target.value)}
           placeholder="Display name (optional)"
           maxLength={30}
-          className="mt-3 w-full rounded-xl bg-white/5 px-3 py-2 text-sm outline-none placeholder:text-white/30 focus:bg-white/10"
+          className="mt-3 w-full rounded-xl bg-stone-100 px-3 py-2 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-200"
         />
 
         <div className="mt-4 flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 rounded-full bg-white/10 py-2.5 text-sm font-medium transition hover:bg-white/15"
+            className="flex-1 rounded-full bg-stone-200 py-2.5 text-sm font-medium transition hover:bg-stone-300"
           >
             Cancel
           </button>
           <button
             onClick={post}
             disabled={!offer.trim() || !want.trim() || posting || (!remote && !loc)}
-            className="flex-1 rounded-full bg-white py-2.5 text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-40"
+            className="flex-1 brutal-btn py-2.5 text-sm font-semibold text-stone-900 disabled:opacity-40"
           >
             {posting ? "Posting…" : "Post swap"}
           </button>
