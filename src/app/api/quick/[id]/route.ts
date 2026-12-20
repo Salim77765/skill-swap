@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { randomUUID } from "crypto";
 import {
   getQuickNeed,
   setQuickNeedStatus,
@@ -7,6 +8,7 @@ import {
   offerQuickHelp,
   addQuickNeedDecline,
   getSession,
+  upsertSession,
 } from "@/lib/db";
 
 const SESSION_COOKIE = "ss_session";
@@ -16,7 +18,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const store = await cookies();
-  const sessionId = store.get(SESSION_COOKIE)?.value ?? null;
+  let sessionId = store.get(SESSION_COOKIE)?.value ?? null;
   const need = getQuickNeed(id);
   if (!need) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -26,6 +28,27 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
+
+  // browse-only users have no session yet — mint one so help/decline work
+  let freshSession = false;
+  if (!sessionId && (body.action === "cant" || body.action === "help")) {
+    sessionId = randomUUID();
+    freshSession = true;
+    upsertSession(sessionId, null);
+  }
+  const okRes = () => {
+    const res = NextResponse.json({ ok: true });
+    if (freshSession && sessionId) {
+      res.cookies.set(SESSION_COOKIE, sessionId, {
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 30,
+        path: "/",
+      });
+    }
+    return res;
+  };
+
   if (body.action === "cant") {
     // "I can't help" — hides the need for this user only; others still get notified
     if (!sessionId) {
@@ -35,7 +58,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       return NextResponse.json({ error: "Not applicable" }, { status: 400 });
     }
     addQuickNeedDecline(id, sessionId);
-    return NextResponse.json({ ok: true });
+    return okRes();
   }
   if (body.action === "help") {
     // anyone nearby can offer to help — first offer wins
@@ -59,7 +82,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     ) {
       return NextResponse.json({ error: "Need is closed or already has help" }, { status: 409 });
     }
-    return NextResponse.json({ ok: true });
+    return okRes();
   }
   if (body.status !== "got") {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
