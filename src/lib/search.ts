@@ -52,6 +52,14 @@ function tokenize(text: string): string[] {
     .filter((t) => t.length > 1 && !STOPWORDS.has(t));
 }
 
+// exact match, or prefix match for longer terms (tutor ~ tutoring)
+function tokMatch(queryTok: string, candidate: string): boolean {
+  if (queryTok === candidate) return true;
+  if (queryTok.length >= 4 && candidate.startsWith(queryTok)) return true;
+  if (candidate.length >= 4 && queryTok.startsWith(candidate)) return true;
+  return false;
+}
+
 export interface SearchHit {
   swap: PublicSwap;
   score: number;
@@ -82,29 +90,36 @@ export function searchSwaps(
     const allText = `${swap.offer} ${swap.want}`.toLowerCase();
     const reasons: string[] = [];
     let score = 0;
+    // relevance gate — distance/remote bonuses alone must never qualify a swap
+    let content = 0;
 
     // token overlap — offer side weighted higher (that's what they can DO for you)
     for (const t of qTokens) {
-      if (offerTokens.includes(t)) {
+      if (offerTokens.some((c) => tokMatch(t, c))) {
         score += 3;
+        content += 3;
         reasons.push(`offer: "${t}"`);
-      } else if (wantTokens.includes(t)) {
+      } else if (wantTokens.some((c) => tokMatch(t, c))) {
         score += 1.5;
+        content += 1.5;
         reasons.push(`want: "${t}"`);
       } else if (allText.includes(t)) {
         score += 1;
+        content += 1;
       }
     }
 
     // category/synonym boost
     if (qCats.has(swap.category)) {
       score += 4;
+      content += 2;
       reasons.push(`category: ${swap.category}`);
     }
     // phrase bonus: whole query fragment appears
     const phrase = qTokens.slice(0, 3).join(" ");
     if (phrase.length > 3 && allText.includes(phrase)) {
       score += 5;
+      content += 5;
       reasons.push("phrase match");
     }
 
@@ -125,7 +140,7 @@ export function searchSwaps(
       }
     }
 
-    if (score > 0) hits.push({ swap, score, reasons });
+    if (content >= 3) hits.push({ swap, score, reasons });
   }
 
   return hits
