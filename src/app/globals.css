@@ -58,6 +58,10 @@ body {
   background: var(--ink);
   color: var(--paper);
 }
+.brutal-sm-dark {
+  background: var(--ink);
+  color: var(--paper);
+}
 .brutal-input {
   background: #fff;
   border: 2px solid var(--ink);

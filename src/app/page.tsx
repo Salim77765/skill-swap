@@ -1271,7 +1271,7 @@ function QuickSheet({
               key={r}
               onClick={() => setRadiusKm(r)}
               className={`brutal-sm flex-1 rounded-full py-2 text-xs font-semibold transition ${
-                radiusKm === r ? "bg-[#16130e] text-[#fff9ea]" : "text-stone-600 hover:bg-stone-200"
+                radiusKm === r ? "brutal-sm-dark" : "text-stone-600 hover:bg-stone-200"
               }`}
             >
               {r} km
