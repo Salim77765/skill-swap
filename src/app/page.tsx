@@ -57,6 +57,7 @@ export default function Home() {
   const [myRating, setMyRating] = useState<{ rating: number | null; completed: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [mineOnly, setMineOnly] = useState(false);
   const [searchCount, setSearchCount] = useState<number | null>(null);
   const [highlightIds, setHighlightIds] = useState<Set<string> | null>(null);
   const [routes, setRoutes] = useState<RouteLine[]>([]);
@@ -332,7 +333,7 @@ export default function Home() {
         />
       ) : (
         <SwapFeed
-          swaps={swaps}
+          swaps={mineOnly ? swaps.filter((s) => s.mine || s.acceptedByMe) : swaps}
           selectedId={selectedId}
           onSelect={(id) => {
             setSelectedId(id);
@@ -362,12 +363,25 @@ export default function Home() {
           >
             {view === "feed" ? "Map" : "Feed"}
           </button>
-          <button
-            onClick={requestLocation}
-            className="brutal rounded-full px-4 py-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-200"
-          >
-            Recenter
-          </button>
+          {view === "map" ? (
+            <button
+              onClick={requestLocation}
+              className="brutal rounded-full px-4 py-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-200"
+            >
+              Recenter
+            </button>
+          ) : (
+            <button
+              onClick={() => setMineOnly((v) => !v)}
+              className={`brutal rounded-full px-4 py-2.5 text-xs font-medium transition ${
+                mineOnly
+                  ? "bg-[#ffd23f] text-stone-900"
+                  : "text-stone-800 hover:bg-stone-200"
+              }`}
+            >
+              {mineOnly ? "All" : "Mine"}
+            </button>
+          )}
         </div>
       </header>
 
@@ -661,6 +675,11 @@ function SwapFeed({
   return (
     <div className="h-full overflow-y-auto pb-28 pt-20">
       <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-3 px-4 sm:grid-cols-2">
+        {swaps.length === 0 && (
+          <p className="col-span-full pt-10 text-center text-sm text-stone-500">
+            Nothing here yet — post a swap or check back soon.
+          </p>
+        )}
         {swaps.map((s) => (
           <button
             key={s.id}
