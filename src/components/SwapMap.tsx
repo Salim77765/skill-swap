@@ -88,7 +88,10 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   const renderMarkers = useCallback(() => {
     const map = mapRef.current;
     const index = indexRef.current;
-    if (!map || !index) return;
+    if (!map || !index) {
+      console.log("[ss] renderMarkers skip", { map: !!map, index: !!index });
+      return;
+    }
 
     const zoom = Math.floor(map.getZoom());
     const b = map.getBounds();
@@ -215,6 +218,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       radius: 56,
       maxZoom: 15,
     }).load(features);
+    console.log("[ss] index built", features.length, "located of", swaps.length);
     renderMarkers();
   }, [swaps, selectedId, renderMarkers]);
 

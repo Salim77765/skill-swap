@@ -109,6 +109,11 @@ body {
   100% { transform: scale(1.6); opacity: 0; }
 }
 
+/* warm cream tint over the light basemap — markers are DOM, unaffected */
+.maplibregl-canvas {
+  filter: sepia(0.32) saturate(0.7) brightness(1.04) hue-rotate(-12deg);
+}
+
 /* ---- cluster bubbles ---- */
 .cluster-pin {
   width: 36px;
