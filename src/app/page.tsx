@@ -44,6 +44,7 @@ const STATUS_LABEL: Record<PublicSwap["status"], string> = {
 export default function Home() {
   const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
   const [locState, setLocState] = useState<LocState>("pending");
+  const [locBannerOff, setLocBannerOff] = useState(false);
   const [view, setView] = useState<ViewMode>("map");
   const [swaps, setSwaps] = useState<PublicSwap[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -402,19 +403,23 @@ export default function Home() {
         </div>
       )}
 
-      {/* location denied */}
-      {locState === "denied" && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-stone-900/30 p-6">
-          <div className="brutal w-full max-w-xs rounded-3xl p-6 text-center">
-            <h2 className="text-base font-semibold">Location helps</h2>
-            <p className="mt-2 text-sm text-stone-600">
-              Enable location to find swaps near you — remote swaps work without it.
-            </p>
+      {/* location denied — small non-blocking banner */}
+      {locState === "denied" && !locBannerOff && (
+        <div className="absolute inset-x-0 bottom-24 z-20 flex justify-center px-4">
+          <div className="brutal flex items-center gap-3 rounded-full py-2 pl-4 pr-2">
+            <span className="text-xs text-stone-600">Location off — showing all swaps</span>
             <button
               onClick={requestLocation}
-              className="mt-5 w-full brutal-btn px-4 py-2.5 text-sm font-semibold text-stone-900"
+              className="brutal-btn rounded-full px-3 py-1.5 text-xs font-semibold text-stone-900"
             >
-              Try again
+              Enable
+            </button>
+            <button
+              onClick={() => setLocBannerOff(true)}
+              className="rounded-full p-1.5 text-stone-400 transition hover:text-stone-800"
+              aria-label="Dismiss"
+            >
+              ×
             </button>
           </div>
         </div>
