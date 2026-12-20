@@ -651,7 +651,7 @@ export default function Home() {
                   </p>
                   <button
                     onClick={() => offerQuickHelp(n.id)}
-                    className="brutal-btn shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold text-stone-900"
+                    className="brutal-btn brutal-btn-dark shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold"
                   >
                     I'll help
                   </button>
@@ -1015,13 +1015,13 @@ function SwapFeed({
                       <div className="mt-auto flex gap-1.5">
                         <button
                           onClick={() => onQuickRoute(n)}
-                          className="brutal-sm flex-1 rounded-full bg-[#ffd23f] px-2 py-1 text-[10px] font-semibold text-stone-900"
+                          className="brutal-btn brutal-btn-dark flex-1 rounded-full px-2 py-1 text-[10px] font-semibold"
                         >
                           Route
                         </button>
                         <button
                           onClick={() => onQuickChat(n)}
-                          className="brutal-btn flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                          className="brutal-btn brutal-btn-dark flex-1 rounded-full px-2 py-1 text-[10px] font-semibold"
                         >
                           Chat
                         </button>
@@ -1032,7 +1032,7 @@ function SwapFeed({
                   <div className="mt-auto flex gap-1.5">
                     <button
                       onClick={() => onQuickHelp(n.id)}
-                      className="brutal-btn flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                      className="brutal-btn brutal-btn-dark flex-1 rounded-full px-2 py-1 text-[10px] font-semibold"
                     >
                       I'll help
                     </button>
@@ -1282,7 +1282,7 @@ function QuickSheet({
         <button
           onClick={post}
           disabled={posting || !text.trim()}
-          className="brutal-btn mt-5 w-full rounded-full py-3 text-sm font-bold text-stone-900"
+          className="brutal-btn brutal-btn-dark mt-5 w-full rounded-full py-3 text-sm font-bold"
         >
           {posting ? "Posting…" : "Post need"}
         </button>

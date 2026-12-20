@@ -54,6 +54,10 @@ body {
   opacity: 0.45;
   transform: none;
 }
+.brutal-btn-dark {
+  background: var(--ink);
+  color: var(--paper);
+}
 .brutal-input {
   background: #fff;
   border: 2px solid var(--ink);
