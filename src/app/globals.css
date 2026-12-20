@@ -140,37 +140,39 @@ body {
 .maplibregl-popup-content {
   background: var(--paper);
   border: 2.5px solid var(--ink);
-  border-radius: 14px;
-  box-shadow: 4px 4px 0 var(--ink);
-  padding: 10px 12px;
+  border-radius: 18px;
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 8px 11px;
 }
 .maplibregl-popup-tip {
   border-top-color: var(--paper) !important;
 }
 .maplibregl-popup-close-button {
   color: var(--ink);
-  font-size: 14px;
-  padding: 2px 6px;
+  font-size: 13px;
+  padding: 1px 5px;
 }
 .swap-pop {
   cursor: pointer;
-  min-width: 140px;
+  min-width: 120px;
 }
 .swap-pop-offer {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink);
   margin: 0;
+  line-height: 1.25;
 }
 .swap-pop-want {
-  font-size: 12px;
+  font-size: 11px;
   color: #57534a;
-  margin: 2px 0 0;
+  margin: 1px 0 0;
+  line-height: 1.3;
 }
 .swap-pop-hint {
   display: block;
-  margin-top: 6px;
-  font-size: 10px;
+  margin-top: 4px;
+  font-size: 9px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
