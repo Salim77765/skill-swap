@@ -435,7 +435,7 @@ export default function Home() {
       {searchCount != null && (
         <div className="absolute left-1/2 top-[8.2rem] z-10 -translate-x-1/2">
           <div className="brutal rounded-full bg-[#ffd23f] px-4 py-1.5 text-xs font-semibold">
-            {searchCount} match{searchCount === 1 ? "" : "es"} — tap a pink pin
+            {searchCount} match{searchCount === 1 ? "" : "es"} found
           </div>
         </div>
       )}

@@ -40,7 +40,13 @@ export async function GET(req: NextRequest) {
       );
     });
 
-  const hits = searchSwaps(q, publicSwaps, hasViewerLoc ? viewerLat : null, hasViewerLoc ? viewerLng : null);
+  // only swaps pinned on the map are searchable
+  const hits = searchSwaps(
+    q,
+    publicSwaps.filter((s) => s.lat != null && s.lng != null),
+    hasViewerLoc ? viewerLat : null,
+    hasViewerLoc ? viewerLng : null
+  );
   return NextResponse.json({
     swaps: hits.map((h) => h.swap),
     matches: hits.length,
