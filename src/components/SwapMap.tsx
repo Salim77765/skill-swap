@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
+import Supercluster from "supercluster";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { PublicSwap } from "@/lib/swaps";
 import { CATEGORY_COLORS } from "@/lib/swaps";
@@ -30,6 +31,8 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef(new Map<string, maplibregl.Marker>());
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const indexRef = useRef<Supercluster<{ swap: PublicSwap }> | null>(null);
+  const renderMarkersRef = useRef<() => void>(() => {});
   const onSelectRef = useRef(onSelect);
   const selectedIdRef = useRef(selectedId);
   const highlightIdsRef = useRef(highlightIds);
@@ -53,8 +56,10 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
     map.on("click", () => onSelectRef.current(null));
+    map.on("moveend", () => renderMarkersRef.current());
     map.on("load", () => {
       mapRef.current = map;
+      renderMarkersRef.current();
     });
 
     const markers = markersRef.current;
@@ -78,15 +83,64 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     });
   }, [userLocation]);
 
-  // sync swap markers (only swaps with coordinates)
-  useEffect(() => {
+  // cluster index + marker rendering
+  const renderMarkers = useCallback(() => {
     const map = mapRef.current;
-    if (!map) return;
+    const index = indexRef.current;
+    if (!map || !index) return;
 
-    const located = swaps.filter((s) => s.lat != null && s.lng != null);
+    const zoom = Math.floor(map.getZoom());
+    const b = map.getBounds();
+    const items = index.getClusters(
+      [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
+      zoom
+    ) as unknown as Array<{
+      properties: {
+        cluster?: boolean;
+        cluster_id?: number;
+        point_count?: number;
+        expansionZoom?: number;
+        swap?: PublicSwap;
+      };
+      geometry: { coordinates: [number, number] };
+    }>;
+
     const seen = new Set<string>();
+    const markers = markersRef.current;
 
-    for (const swap of located) {
+    for (const item of items) {
+      const props = item.properties;
+      const [lng, lat] = item.geometry.coordinates;
+
+      if (props.cluster) {
+        const key = `cluster-${props.cluster_id}`;
+        seen.add(key);
+        const count = props.point_count ?? 0;
+        let marker = markers.get(key);
+        if (!marker) {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "cluster-pin";
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const target = Math.min(
+              Math.max(zoom + 1, props.expansionZoom ?? zoom + 2),
+              17
+            );
+            map.easeTo({ center: [lng, lat], zoom: target, duration: 350 });
+          });
+          marker = new maplibregl.Marker({ element: el, anchor: "center" })
+            .setLngLat([lng, lat])
+            .addTo(map);
+          markers.set(key, marker);
+        }
+        const el = marker.getElement();
+        if (el.textContent !== String(count)) el.textContent = String(count);
+        continue;
+      }
+
+      const swap = props.swap;
+      if (!swap) continue;
       seen.add(swap.id);
       const color = CATEGORY_COLORS[swap.category];
       const el = document.createElement("div");
@@ -105,7 +159,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
         onSelectRef.current(swap.id);
       });
 
-      const existing = markersRef.current.get(swap.id);
+      const existing = markers.get(swap.id);
       if (existing) {
         existing.setLngLat([swap.lng!, swap.lat!]);
         existing.getElement().className = el.className;
@@ -114,21 +168,45 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
         const marker = new maplibregl.Marker({ element: el, anchor: "center" })
           .setLngLat([swap.lng!, swap.lat!])
           .addTo(map);
-        markersRef.current.set(swap.id, marker);
+        markers.set(swap.id, marker);
       }
     }
 
-    for (const [id, marker] of markersRef.current) {
-      if (!seen.has(id)) {
+    for (const [key, marker] of markers) {
+      if (!seen.has(key)) {
         marker.remove();
-        markersRef.current.delete(id);
+        markers.delete(key);
       }
     }
-  }, [swaps]);
+  }, []);
+
+  useEffect(() => {
+    renderMarkersRef.current = renderMarkers;
+  }, [renderMarkers]);
+
+  // rebuild cluster index when swaps change, then re-render
+  useEffect(() => {
+    const features = swaps
+      .filter((s) => s.lat != null && s.lng != null)
+      .map((s) => ({
+        type: "Feature" as const,
+        properties: { swap: s },
+        geometry: {
+          type: "Point" as const,
+          coordinates: [s.lng!, s.lat!] as [number, number],
+        },
+      }));
+    indexRef.current = new Supercluster<{ swap: PublicSwap }>({
+      radius: 56,
+      maxZoom: 15,
+    }).load(features);
+    renderMarkers();
+  }, [swaps, renderMarkers]);
 
   // update selected/highlight styling without rebuilding markers
   useEffect(() => {
     for (const [id, marker] of markersRef.current) {
+      if (id.startsWith("cluster-")) continue;
       const el = marker.getElement();
       el.classList.toggle("selected", id === selectedId);
       el.classList.toggle("match", highlightIds?.has(id) ?? false);

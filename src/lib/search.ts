@@ -77,7 +77,6 @@ export function searchSwaps(
   const hits: SearchHit[] = [];
 
   for (const swap of swaps) {
-    if (swap.status === "hidden") continue;
     const offerTokens = tokenize(swap.offer);
     const wantTokens = tokenize(swap.want);
     const allText = `${swap.offer} ${swap.want}`.toLowerCase();
