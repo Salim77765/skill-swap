@@ -257,7 +257,8 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       el.appendChild(pulse);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
-        showSwapPopupRef.current(swap);
+        const latest = locatedRef.current.find((s) => s.id === swap.id) ?? swap;
+        showSwapPopupRef.current(latest);
       });
 
       const existing = markers.get(swap.id);
@@ -298,12 +299,15 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
         if (el.textContent !== String(count)) el.textContent = String(count);
         el.onclick = (e) => {
           e.stopPropagation();
-          if (props.cluster_id != null) {
-            pendingClusterRef.current = props.cluster_id;
-            const sep = separationZoom(props.cluster_id);
-            const target = Math.min(Math.max(zoom + 1, sep), 17);
-            map.easeTo({ center: [lng, lat], zoom: target, duration: 400 });
+          if (props.cluster_id == null) return;
+          let target = zoom + 2;
+          try {
+            target = Math.min(Math.max(zoom + 1, separationZoom(props.cluster_id)), 17);
+          } catch {
+            // fall back to a modest zoom-in
           }
+          pendingClusterRef.current = props.cluster_id;
+          map.easeTo({ center: [lng, lat], zoom: target, duration: 400 });
         };
         continue;
       }
