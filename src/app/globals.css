@@ -73,13 +73,16 @@ body {
   border: 2.5px solid var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: scale 0.15s ease;
 }
+/* NB: use the `scale` property, never `transform` — MapLibre positions
+   markers via an inline translate() that CSS transforms/animations
+   would override, throwing the pin off its coordinates */
 .vibe-pin:hover {
-  transform: scale(1.25);
+  scale: 1.25;
 }
 .vibe-pin.selected {
-  transform: scale(1.45);
+  scale: 1.45;
   box-shadow: 0 0 0 4px var(--accent), 3px 3px 0 var(--ink);
 }
 .vibe-pin.done {
@@ -88,12 +91,12 @@ body {
 .vibe-pin.match {
   background: #ff5d8f;
   box-shadow: 0 0 0 4px #fff, 0 0 0 7px #ff5d8f, 3px 3px 0 var(--ink);
-  transform: scale(1.45);
+  scale: 1.45;
   animation: match-pulse 1.4s ease-in-out infinite;
 }
 @keyframes match-pulse {
-  0%, 100% { transform: scale(1.45); }
-  50% { transform: scale(1.7); }
+  0%, 100% { scale: 1.45; }
+  50% { scale: 1.7; }
 }
 .vibe-pin .pin-pulse {
   position: absolute;
