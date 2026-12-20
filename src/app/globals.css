@@ -137,17 +137,17 @@ body {
 }
 
 /* ---- swap popup ---- */
-.maplibregl-popup-content {
-  background: var(--paper);
-  border: 2.5px solid var(--ink);
-  border-radius: 22px;
-  box-shadow: 3px 3px 0 var(--ink);
-  padding: 8px 11px;
+.maplibregl-popup .maplibregl-popup-content {
+  background: var(--paper) !important;
+  border: 2.5px solid var(--ink) !important;
+  border-radius: 22px !important;
+  box-shadow: 3px 3px 0 var(--ink) !important;
+  padding: 8px 11px !important;
 }
-.maplibregl-popup-tip {
+.maplibregl-popup .maplibregl-popup-tip {
   border-top-color: var(--paper) !important;
 }
-.maplibregl-popup-close-button {
+.maplibregl-popup .maplibregl-popup-close-button {
   color: var(--ink);
   font-size: 13px;
   padding: 1px 5px;
