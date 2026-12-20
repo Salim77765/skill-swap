@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
   }
 
   const offer = (body.offer ?? "").trim();
-  const want = (body.want ?? "").trim().slice(0, MAX_SWAP_TEXT_LEN);
+  const want = (body.want ?? "").trim();
   const category = body.category ?? "other";
   const remote = body.remote === true;
   const lat = body.lat != null ? Number(body.lat) : null;
@@ -95,9 +95,9 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (want.length > MAX_SWAP_TEXT_LEN) {
+  if (!want || want.length > MAX_SWAP_TEXT_LEN) {
     return NextResponse.json(
-      { error: `Want must be under ${MAX_SWAP_TEXT_LEN} characters` },
+      { error: `Want must be 1-${MAX_SWAP_TEXT_LEN} characters` },
       { status: 400 }
     );
   }

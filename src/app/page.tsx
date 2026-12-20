@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import SwapMap from "@/components/SwapMap";
+import SwapMap, { type RouteLine } from "@/components/SwapMap";
 import AgeGate from "@/components/AgeGate";
 import SwapThread from "@/components/SwapThread";
 import {
@@ -55,6 +55,11 @@ export default function Home() {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [myRating, setMyRating] = useState<{ rating: number | null; completed: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [searchCount, setSearchCount] = useState<number | null>(null);
+  const [highlightIds, setHighlightIds] = useState<Set<string> | null>(null);
+  const [routes, setRoutes] = useState<RouteLine[]>([]);
+  const [routeLabel, setRouteLabel] = useState<string | null>(null);
   const swapsLoadedRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
@@ -132,6 +137,61 @@ export default function Home() {
 
   const selected = swaps.find((s) => s.id === selectedId) ?? null;
   const isParty = selected ? selected.mine || selected.acceptedByMe : false;
+
+  // smart search — debounced, highlights matches on the map
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) {
+      setHighlightIds(null);
+      setSearchCount(null);
+      return;
+    }
+    const t = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ q });
+        if (loc) {
+          params.set("lat", String(loc.lat));
+          params.set("lng", String(loc.lng));
+        }
+        const res = await fetch(`/api/swaps/search?${params}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const hits: PublicSwap[] = data.swaps ?? [];
+        setHighlightIds(new Set(hits.map((s) => s.id)));
+        setSearchCount(data.matches ?? hits.length);
+        setView("map");
+      } catch {
+        // keep previous highlights on error
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [query, loc]);
+
+  // route from user to selected swap
+  useEffect(() => {
+    if (!selected || selected.remote || selected.lat == null || selected.lng == null || !loc) {
+      setRoutes([]);
+      return;
+    }
+    let dead = false;
+    setRoutes([]);
+    setRouteLabel(null);
+    fetch(
+      `/api/directions?fromLat=${loc.lat}&fromLng=${loc.lng}&toLat=${selected.lat}&toLng=${selected.lng}&profile=foot-walking`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (dead || !d?.coordinates?.length) return;
+        setRoutes([{ coordinates: d.coordinates, color: "#7c3aed" }]);
+        const km = d.distanceM != null ? (d.distanceM / 1000).toFixed(1) : null;
+        const mins = d.durationS != null ? Math.round(d.durationS / 60) : null;
+        if (km || mins) setRouteLabel(`${km ? `${km} km` : ""}${km && mins ? " · " : ""}${mins ? `~${mins} min walk` : ""}`);
+      })
+      .catch(() => {});
+    return () => {
+      dead = true;
+    };
+  }, [selected?.id, loc]);
 
   const sendReport = async (swap: PublicSwap, reason: ReportReason) => {
     try {
@@ -253,6 +313,8 @@ export default function Home() {
           swaps={swaps}
           userLocation={loc}
           selectedId={selectedId}
+          highlightIds={highlightIds}
+          routes={routes}
           onSelect={(id) => {
             setSelectedId(id);
             setDeleteArmed(false);
@@ -300,6 +362,38 @@ export default function Home() {
           </button>
         </div>
       </header>
+
+      {/* smart search */}
+      <div className="absolute inset-x-0 top-[4.6rem] z-10 flex justify-center px-4">
+        <div className="brutal flex w-full max-w-md items-center gap-2 rounded-full px-4 py-2">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0 text-stone-500">
+            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder='Try: "someone to fix my laptop nearby"'
+            className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery("")}
+              className="shrink-0 text-stone-400 transition hover:text-stone-800"
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </div>
+      {searchCount != null && (
+        <div className="absolute left-1/2 top-[8.2rem] z-10 -translate-x-1/2">
+          <div className="brutal rounded-full bg-[#ffd23f] px-4 py-1.5 text-xs font-semibold">
+            {searchCount} match{searchCount === 1 ? "" : "es"} — tap a pink pin
+          </div>
+        </div>
+      )}
 
       {/* location denied */}
       {locState === "denied" && (
@@ -354,10 +448,16 @@ export default function Home() {
                     {STATUS_LABEL[selected.status]}
                   </span>
                 </div>
-                <p className="mt-2 text-sm font-medium leading-snug">{selected.offer}</p>
-                {selected.want && (
-                  <p className="mt-1 text-xs text-stone-500">wants: {selected.want}</p>
-                )}
+                <div className="mt-2 space-y-1.5">
+                  <p className="text-sm leading-snug">
+                    <span className="text-stone-500">I offer: </span>
+                    <span className="font-medium">{selected.offer}</span>
+                  </p>
+                  <p className="text-sm leading-snug">
+                    <span className="text-stone-500">I want: </span>
+                    <span className="font-medium">{selected.want}</span>
+                  </p>
+                </div>
                 <p className="mt-2 text-xs text-stone-500">
                   {selected.displayName ?? "anonymous"} ·{" "}
                   {selected.remote
@@ -369,6 +469,11 @@ export default function Home() {
                   {selected.ratingAvg != null && (
                     <>
                       {" "}· <Stars value={selected.ratingAvg} /> ({selected.ratingCount})
+                    </>
+                  )}
+                  {routeLabel && (
+                    <>
+                      {" "}· <span className="font-medium text-[#7c3aed]">route: {routeLabel}</span>
                     </>
                   )}
                 </p>
@@ -499,7 +604,7 @@ export default function Home() {
           className="brutal absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full px-6 py-3 text-sm font-semibold shadow-lg transition hover:bg-stone-300"
           style={{ bottom: "max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem))" }}
         >
-          + Offer skills
+          + Propose a swap
         </button>
       )}
 
@@ -565,6 +670,7 @@ function SwapFeed({
               </span>
             </div>
             <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug">{s.offer}</p>
+            <p className="mt-1 line-clamp-1 text-xs text-stone-500">⇄ {s.want}</p>
             <p className="mt-2 text-[11px] text-stone-500">
               {s.displayName ?? "anonymous"} ·{" "}
               {s.remote ? "remote" : s.distanceKm != null ? distanceLabel(s.distanceKm) : "—"}{" "}
@@ -594,6 +700,7 @@ function ComposeSheet({
   showToast: (m: string) => void;
 }) {
   const [offer, setOffer] = useState("");
+  const [want, setWant] = useState("");
   const [category, setCategory] = useState<SwapCategory>("other");
   const [remote, setRemote] = useState(true);
   const [name, setName] = useState(displayName ?? "");
@@ -613,6 +720,7 @@ function ComposeSheet({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           offer: offer.trim(),
+          want: want.trim(),
           category,
           remote,
           lat: loc?.lat,
@@ -638,14 +746,20 @@ function ComposeSheet({
     <div className="absolute inset-0 z-20 flex items-end justify-center bg-stone-900/30">
       <div className="brutal max-h-[85%] w-full max-w-md overflow-y-auto rounded-t-3xl border-b-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-stone-300" />
-        <p className="text-xs text-stone-500">What can you do? People nearby can request your help.</p>
+        <p className="text-xs text-stone-500">Propose a swap — what you'll do ⇄ what you want.</p>
 
         <input
           ref={offerRef}
           value={offer}
           onChange={(e) => setOffer(e.target.value.slice(0, MAX_SWAP_TEXT_LEN))}
-          placeholder="e.g. I fix laptops, design logos, tutor math"
+          placeholder="I offer: e.g. fix your laptop"
           className="mt-3 w-full rounded-xl bg-stone-100 px-3 py-2.5 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-200"
+        />
+        <input
+          value={want}
+          onChange={(e) => setWant(e.target.value.slice(0, MAX_SWAP_TEXT_LEN))}
+          placeholder="I want: e.g. design my portfolio"
+          className="mt-2 w-full rounded-xl bg-stone-100 px-3 py-2.5 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-200"
         />
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -702,7 +816,7 @@ function ComposeSheet({
           </button>
           <button
             onClick={post}
-            disabled={!offer.trim() || posting || (!remote && !loc)}
+            disabled={!offer.trim() || !want.trim() || posting || (!remote && !loc)}
             className="flex-1 brutal-btn py-2.5 text-sm font-semibold text-stone-900 disabled:opacity-40"
           >
             {posting ? "Posting…" : "Post swap"}
