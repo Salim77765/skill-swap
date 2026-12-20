@@ -188,8 +188,9 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       onSelectRef.current(swap.id);
     });
     const popup = new maplibregl.Popup({
-      closeButton: true,
+      closeButton: false,
       closeOnClick: false,
+      closeOnMove: false,
       offset: 16,
       maxWidth: "210px",
     })
