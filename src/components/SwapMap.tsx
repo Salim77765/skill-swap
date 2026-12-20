@@ -23,10 +23,11 @@ interface Props {
   selectedId: string | null;
   highlightIds?: ReadonlySet<string> | null;
   routes?: RouteLine[] | null;
+  mapRefOut?: React.MutableRefObject<maplibregl.Map | null>;
   onSelect: (id: string | null) => void;
 }
 
-export default function SwapMap({ swaps, userLocation, selectedId, highlightIds, routes, onSelect }: Props) {
+export default function SwapMap({ swaps, userLocation, selectedId, highlightIds, routes, mapRefOut, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef(new Map<string, maplibregl.Marker>());
@@ -73,6 +74,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     });
     map.on("load", () => {
       mapRef.current = map;
+      if (mapRefOut) mapRefOut.current = map;
       setMapReady(true);
       renderMarkersRef.current();
       const loc = userLocationRef.current;
@@ -91,6 +93,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       popupsRef.current.clear();
       map.remove();
       mapRef.current = null;
+      if (mapRefOut) mapRefOut.current = null;
     };
   }, []);
 

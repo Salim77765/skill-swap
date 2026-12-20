@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type * as maplibregl from "maplibre-gl";
 import SwapMap, { type RouteLine } from "@/components/SwapMap";
 import AgeGate from "@/components/AgeGate";
 import SwapThread from "@/components/SwapThread";
@@ -63,6 +64,7 @@ export default function Home() {
   const [highlightIds, setHighlightIds] = useState<Set<string> | null>(null);
   const [routes, setRoutes] = useState<RouteLine[]>([]);
   const [routeLabel, setRouteLabel] = useState<string | null>(null);
+  const mapInstanceRef = useRef<maplibregl.Map | null>(null);
   const swapsLoadedRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
@@ -168,6 +170,34 @@ export default function Home() {
     }, 400);
     return () => clearTimeout(t);
   }, [query, loc]);
+
+  // frame all search matches on the map
+  const zoomToMatches = useCallback(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !highlightIds) return;
+    const pts = swaps.filter(
+      (s) => highlightIds.has(s.id) && s.lat != null && s.lng != null
+    );
+    if (pts.length === 0) return;
+    if (pts.length === 1) {
+      map.easeTo({ center: [pts[0].lng!, pts[0].lat!], zoom: 15, duration: 600 });
+      return;
+    }
+    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+    for (const p of pts) {
+      w = Math.min(w, p.lng!);
+      s = Math.min(s, p.lat!);
+      e = Math.max(e, p.lng!);
+      n = Math.max(n, p.lat!);
+    }
+    map.fitBounds(
+      [
+        [w, s],
+        [e, n],
+      ],
+      { padding: 80, maxZoom: 16, duration: 700 }
+    );
+  }, [highlightIds, swaps]);
 
   // route from user to selected swap
   useEffect(() => {
@@ -324,6 +354,7 @@ export default function Home() {
           selectedId={selectedId}
           highlightIds={highlightIds}
           routes={routes}
+          mapRefOut={mapInstanceRef}
           onSelect={(id) => {
             setSelectedId(id);
             setDeleteArmed(false);
@@ -434,9 +465,12 @@ export default function Home() {
       </div>
       {searchCount != null && (
         <div className="absolute left-1/2 top-[8.2rem] z-10 -translate-x-1/2">
-          <div className="brutal rounded-full bg-[#ffd23f] px-4 py-1.5 text-xs font-semibold">
-            {searchCount} match{searchCount === 1 ? "" : "es"} found
-          </div>
+          <button
+            onClick={zoomToMatches}
+            className="brutal rounded-full bg-[#ffd23f] px-4 py-1.5 text-xs font-semibold transition hover:bg-[#ffdf6b]"
+          >
+            {searchCount} match{searchCount === 1 ? "" : "es"} found — zoom to them
+          </button>
         </div>
       )}
 
