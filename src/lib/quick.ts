@@ -12,7 +12,9 @@ export interface PublicQuickNeed {
   displayName: string | null;
   status: "open" | "got";
   mine: boolean;
-  ageMin: number;
+  helperName: string | null;
+  helperMine: boolean;
+  ageMin: string;
   distanceKm: number | null;
 }
 

@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getQuickNeed, setQuickNeedStatus, deleteQuickNeed } from "@/lib/db";
+import {
+  getQuickNeed,
+  setQuickNeedStatus,
+  deleteQuickNeed,
+  offerQuickHelp,
+  getSession,
+} from "@/lib/db";
 
 const SESSION_COOKIE = "ss_session";
 
@@ -13,11 +19,25 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const need = getQuickNeed(id);
   if (!need) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  let body: { status?: string };
+  let body: { status?: string; action?: string };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+  if (body.action === "help") {
+    // anyone nearby can offer to help — first offer wins
+    if (!sessionId) {
+      return NextResponse.json({ error: "Session required" }, { status: 401 });
+    }
+    if (need.session_id === sessionId) {
+      return NextResponse.json({ error: "That's your own need" }, { status: 400 });
+    }
+    const name = getSession(sessionId)?.display_name ?? null;
+    if (!offerQuickHelp(id, sessionId, name)) {
+      return NextResponse.json({ error: "Need is closed or already has help" }, { status: 409 });
+    }
+    return NextResponse.json({ ok: true });
   }
   if (body.status !== "got") {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });

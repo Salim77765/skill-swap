@@ -46,6 +46,8 @@ export async function GET(req: NextRequest) {
       displayName: r.display_name,
       status: r.status === "got" ? "got" : "open",
       mine: sessionId !== null && r.session_id === sessionId,
+      helperName: r.helper_name ?? (r.helper_session ? "someone" : null),
+      helperMine: sessionId !== null && r.helper_session === sessionId,
       ageMin: timeAgo(Math.max(0, Math.round((Date.now() - r.created_at) / 60000))),
       distanceKm:
         hasViewerLoc

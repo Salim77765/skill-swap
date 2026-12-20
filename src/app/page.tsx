@@ -167,6 +167,11 @@ export default function Home() {
           } catch {}
           showToast(`⚡ Nearby need: "${n.text}" · ${distanceLabel(n.distanceKm)}`);
         }
+        const helpKey = `${n.id}:help`;
+        if (n.mine && n.helperName && !seenQuickRef.current.has(helpKey)) {
+          seenQuickRef.current.add(helpKey);
+          showToast(`🤝 ${n.helperName} can help with "${n.text}"`);
+        }
       }
     } catch {
       // keep stale needs on network error
@@ -183,6 +188,19 @@ export default function Home() {
       fetchQuick();
     } catch {}
   }, [fetchQuick]);
+
+  const offerQuickHelp = useCallback(async (id: string) => {
+    try {
+      const res = await fetch(`/api/quick/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "help" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) showToast(data.error ?? "Couldn't offer help");
+      fetchQuick();
+    } catch {}
+  }, [fetchQuick, showToast]);
 
   const deleteQuick = useCallback(async (id: string) => {
     try {
@@ -460,6 +478,7 @@ export default function Home() {
           quickNeeds={quickNeeds}
           onQuickGot={markQuickGot}
           onQuickDelete={deleteQuick}
+          onQuickHelp={offerQuickHelp}
           selectedId={selectedId}
           onSelect={(id) => {
             setSelectedId(id);
@@ -846,6 +865,7 @@ function SwapFeed({
   quickNeeds,
   onQuickGot,
   onQuickDelete,
+  onQuickHelp,
   selectedId,
   onSelect,
 }: {
@@ -855,6 +875,7 @@ function SwapFeed({
   quickNeeds: PublicQuickNeed[];
   onQuickGot: (id: string) => void;
   onQuickDelete: (id: string) => void;
+  onQuickHelp: (id: string) => void;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
@@ -900,11 +921,21 @@ function SwapFeed({
                       ×
                     </button>
                   </div>
+                ) : n.helperName ? (
+                  <p className="mt-auto text-[10px] font-semibold text-emerald-700">
+                    🤝 {n.helperMine ? "you offered to help" : `${n.helperName} can help`}
+                  </p>
                 ) : (
-                  <p className="mt-auto text-[10px] font-medium text-stone-400">
-                    {n.distanceKm != null && n.distanceKm <= n.radiusKm
-                      ? "they're nearby — say hi!"
-                      : `looking within ${n.radiusKm} km`}
+                  <button
+                    onClick={() => onQuickHelp(n.id)}
+                    className="brutal-btn mt-auto rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                  >
+                    I'll help
+                  </button>
+                )}
+                {n.mine && n.helperName && (
+                  <p className="text-[10px] font-semibold text-emerald-700">
+                    🤝 {n.helperName} can help — go meet them!
                   </p>
                 )}
               </div>

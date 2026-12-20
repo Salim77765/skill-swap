@@ -82,6 +82,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_quick_created ON quick_needs(created_at);
 `);
 
+// helper columns added after initial release — ignore "duplicate column" on re-run
+try {
+  db.exec("ALTER TABLE quick_needs ADD COLUMN helper_session TEXT");
+} catch {}
+try {
+  db.exec("ALTER TABLE quick_needs ADD COLUMN helper_name TEXT");
+} catch {}
+
 export interface SwapRow {
   id: string;
   offer: string;
@@ -327,6 +335,8 @@ export interface QuickNeedRow {
   lat: number;
   lng: number;
   status: string;
+  helper_session: string | null;
+  helper_name: string | null;
   created_at: number;
 }
 
@@ -363,6 +373,15 @@ export function insertQuickNeed(n: {
 
 export function setQuickNeedStatus(id: string, status: string): boolean {
   const res = db.prepare("UPDATE quick_needs SET status = ? WHERE id = ?").run(status, id);
+  return res.changes > 0;
+}
+
+export function offerQuickHelp(id: string, sessionId: string, name: string | null): boolean {
+  const res = db
+    .prepare(
+      "UPDATE quick_needs SET helper_session = ?, helper_name = ? WHERE id = ? AND status = 'open' AND helper_session IS NULL"
+    )
+    .run(sessionId, name, id);
   return res.changes > 0;
 }
 
