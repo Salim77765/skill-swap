@@ -912,6 +912,7 @@ function SwapFeed({
   onSelect: (id: string | null) => void;
 }) {
   const visible = highlightIds ? swaps.filter((s) => highlightIds.has(s.id)) : swaps;
+  const [needMenu, setNeedMenu] = useState<string | null>(null);
   const nearbyNeeds = quickNeeds.filter((n) => !n.mine);
   const myNeeds = quickNeeds.filter((n) => n.mine);
   const needMeta = (n: PublicQuickNeed) =>
@@ -978,50 +979,59 @@ function SwapFeed({
           </p>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {myNeeds.map((n) => (
-              <div key={n.id} className="brutal-sm flex w-52 shrink-0 flex-col gap-1.5 border-[#ffd23f] p-3">
+              <div key={n.id} className="brutal-sm relative flex w-52 shrink-0 flex-col gap-1.5 border-[#ffd23f] p-3">
                 <p className="line-clamp-2 text-xs font-semibold leading-snug">{n.text}</p>
-                <p className="text-[10px] text-stone-500">
-                  {n.helperName
-                    ? `🤝 ${n.helperName} can help · ${n.distanceKm != null ? distanceLabel(n.distanceKm) : ""}`
-                    : `waiting for help · within ${n.radiusKm} km · ${n.ageMin}`}
-                </p>
-                {n.helperName && (
-                  <div className="mt-auto flex gap-1.5">
+                {n.helperName && needMenu === n.id && (
+                  <div className="brutal-sm absolute right-2 top-8 z-10 flex w-28 flex-col overflow-hidden rounded-xl">
                     <button
-                      onClick={() => onQuickRoute(n)}
-                      className="brutal-sm flex-1 rounded-full bg-[#ffd23f] px-2 py-1 text-[10px] font-semibold text-stone-900"
+                      onClick={() => { setNeedMenu(null); onQuickRoute(n); }}
+                      className="px-3 py-2 text-left text-[11px] font-semibold hover:bg-stone-200"
                     >
                       Route
                     </button>
                     <button
-                      onClick={() => onQuickChat(n)}
-                      className="brutal-sm flex-1 rounded-full bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-800"
+                      onClick={() => { setNeedMenu(null); onQuickChat(n); }}
+                      className="border-t border-stone-300 px-3 py-2 text-left text-[11px] font-semibold hover:bg-stone-200"
                     >
                       Chat
                     </button>
                     <button
-                      onClick={() => onQuickGot(n.id)}
-                      className="brutal-btn flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                      onClick={() => { setNeedMenu(null); onQuickGot(n.id); }}
+                      className="border-t border-stone-300 px-3 py-2 text-left text-[11px] font-semibold text-emerald-700 hover:bg-stone-200"
                     >
                       Fixed it
                     </button>
                     <button
-                      onClick={() => onQuickDelete(n.id)}
-                      className="brutal-sm rounded-full px-2 py-1 text-[10px] text-stone-500"
-                      aria-label="Delete need"
+                      onClick={() => { setNeedMenu(null); onQuickDelete(n.id); }}
+                      className="border-t border-stone-300 px-3 py-2 text-left text-[11px] font-semibold text-red-600 hover:bg-stone-200"
                     >
-                      ×
+                      Delete
                     </button>
                   </div>
                 )}
-                {!n.helperName && (
-                  <button
-                    onClick={() => onQuickDelete(n.id)}
-                    className="brutal-sm mt-auto rounded-full px-2 py-1 text-[10px] text-stone-500"
-                  >
-                    Cancel need
-                  </button>
-                )}
+                <div className="mt-auto flex items-center justify-between">
+                  <p className="text-[10px] text-stone-500">
+                    {n.helperName
+                      ? `🤝 ${n.helperName} can help`
+                      : `waiting for help · within ${n.radiusKm} km · ${n.ageMin}`}
+                  </p>
+                  {n.helperName ? (
+                    <button
+                      onClick={() => setNeedMenu(needMenu === n.id ? null : n.id)}
+                      className="brutal-sm rounded-full px-2.5 py-1 text-xs font-bold leading-none text-stone-700"
+                      aria-label="Need options"
+                    >
+                      ⋯
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => onQuickDelete(n.id)}
+                      className="brutal-sm rounded-full px-2 py-1 text-[10px] text-stone-500"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
