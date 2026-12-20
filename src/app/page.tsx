@@ -162,7 +162,6 @@ export default function Home() {
         const hits: PublicSwap[] = data.swaps ?? [];
         setHighlightIds(new Set(hits.map((s) => s.id)));
         setSearchCount(data.matches ?? hits.length);
-        setView("map");
       } catch {
         // keep previous highlights on error
       }
