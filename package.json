@@ -2,6 +2,9 @@
   "name": "skill-swap",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,6 +12,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "maplibre-gl": "^6.23.0",
     "next": "16.5.3",
     "react": "19.3.1",

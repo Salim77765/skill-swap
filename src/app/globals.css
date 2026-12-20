@@ -6,6 +6,7 @@
   --ink: #16130e;
   --paper: #fff9ea;
   --accent: #ffd23f;
+  --route: #7c3aed;
 }
 
 @theme inline {
@@ -72,9 +73,51 @@ body {
   box-shadow: 3px 3px 0 var(--ink);
 }
 
+/* ---- search popover: pops out from the header icon ---- */
+.search-pop {
+  transform-origin: top left;
+  animation: search-pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes search-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.search-caret {
+  position: absolute;
+  top: -6px;
+  left: 26px;
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-bottom: none;
+  border-right: none;
+  border-top-left-radius: 4px;
+}
+[data-theme="spatial"] .search-caret {
+  background: rgba(148, 163, 216, 0.07);
+  border-color: rgba(190, 200, 240, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+[data-theme="mono"] .search-caret {
+  border-width: 1.5px;
+}
+[data-theme="terminal"] .search-caret {
+  border-radius: 1px;
+}
+
 /* ---- swap pins ---- */
+/* no `position` here — MapLibre's .maplibregl-marker must stay
+   position:absolute; a relative pin flows in the marker pane and drifts */
 .vibe-pin {
-  position: relative;
   width: 18px;
   height: 18px;
   border-radius: 9999px;
@@ -195,7 +238,6 @@ body {
 
 /* ---- you are here — inverted water drop ---- */
 .you-pin {
-  position: relative;
   width: 22px;
   height: 22px;
 }
@@ -248,4 +290,393 @@ body {
   box-shadow: 3px 3px 0 var(--ink) !important;
   border-radius: 10px !important;
   overflow: hidden;
+}
+
+/* ===================== themes =====================
+   Themes re-map the CSS vars the surfaces above are built from,
+   plus the Tailwind stone/semantic palette vars so every utility
+   (text-stone-500, bg-stone-200, ...) adapts automatically. */
+
+/* ---- spatial: dark glass depth ---- */
+[data-theme="spatial"] {
+  --background: #0a0e1a;
+  --foreground: #e6e9f5;
+  --ink: #e8ecf8;
+  --paper: #141b31;
+  --accent: #38bdf8;
+  --route: #22d3ee;
+  --color-stone-50: #f2f4fb;
+  --color-stone-100: #1b2340;
+  --color-stone-200: #242e52;
+  --color-stone-300: #3a4670;
+  --color-stone-400: #5f6c96;
+  --color-stone-500: #8b96b8;
+  --color-stone-600: #aeb9d6;
+  --color-stone-700: #cdd5ea;
+  --color-stone-800: #e2e7f5;
+  --color-stone-900: #eef1fb;
+  --color-amber-400: #fbbf24;
+  --color-amber-700: #fbbf24;
+  --color-emerald-300: #059669;
+  --color-emerald-700: #34d399;
+  --color-red-400: #f87171;
+  --color-red-600: #f87171;
+}
+[data-theme="spatial"] body {
+  background:
+    radial-gradient(120% 90% at 80% -10%, rgba(56, 189, 248, 0.16), transparent 55%),
+    radial-gradient(90% 70% at 10% 110%, rgba(139, 92, 246, 0.14), transparent 55%),
+    var(--background);
+}
+[data-theme="spatial"] .brutal {
+  background: rgba(148, 163, 216, 0.07);
+  border: 1px solid rgba(190, 200, 240, 0.16);
+  border-radius: 20px;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+[data-theme="spatial"] .brutal-sm {
+  background: rgba(148, 163, 216, 0.07);
+  border: 1px solid rgba(190, 200, 240, 0.14);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+[data-theme="spatial"] .brutal-btn {
+  color: #06202e;
+  box-shadow: 0 0 0 1px var(--ink), 0 6px 18px rgba(56, 189, 248, 0.25);
+}
+[data-theme="spatial"] .brutal-btn:hover {
+  box-shadow: 0 0 0 1px var(--ink), 0 8px 24px rgba(56, 189, 248, 0.4);
+}
+[data-theme="spatial"] .brutal-btn:active {
+  box-shadow: 0 0 0 1px var(--ink), 0 2px 8px rgba(56, 189, 248, 0.3);
+}
+/* dark variants stay glass — just need light text on the dark surface */
+[data-theme="spatial"] .brutal-btn-dark,
+[data-theme="spatial"] .brutal-sm-dark {
+  color: #eef1fb;
+}
+/* brutal-btn-dark used without .brutal (e.g. "I'll help") still needs a surface */
+[data-theme="spatial"] .brutal-btn-dark {
+  background: rgba(148, 163, 216, 0.12);
+  border-color: rgba(190, 200, 240, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+[data-theme="spatial"] .brutal-input {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(190, 200, 240, 0.2);
+  color: var(--foreground);
+}
+[data-theme="spatial"] .brutal-input::placeholder {
+  color: var(--color-stone-500);
+}
+/* dark basemap via canvas invert */
+[data-theme="spatial"] .maplibregl-canvas {
+  filter: invert(1) hue-rotate(190deg) saturate(0.45) brightness(0.82) contrast(0.95);
+}
+[data-theme="spatial"] .vibe-pin {
+  border-color: rgba(232, 236, 248, 0.9);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35), 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+[data-theme="spatial"] .vibe-pin.selected {
+  box-shadow: 0 0 0 4px var(--accent), 0 0 18px var(--accent);
+}
+[data-theme="spatial"] .pin-pulse {
+  border-color: var(--accent);
+}
+[data-theme="spatial"] .cluster-pin {
+  color: #04121f;
+  border-color: rgba(232, 236, 248, 0.85);
+}
+[data-theme="spatial"] .you-pin svg path {
+  fill: var(--accent);
+  stroke: rgba(255, 255, 255, 0.85);
+}
+[data-theme="spatial"] .maplibregl-popup .maplibregl-popup-content {
+  background: rgba(16, 22, 40, 0.55) !important;
+  border: 1px solid rgba(190, 200, 240, 0.22) !important;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+[data-theme="spatial"] .maplibregl-popup-content:has(.swap-pop.match) {
+  background: rgba(120, 53, 15, 0.55) !important;
+}
+[data-theme="spatial"] .maplibregl-popup:has(.swap-pop.match) .maplibregl-popup-tip {
+  border-top-color: rgba(120, 53, 15, 0.55) !important;
+  border-bottom-color: rgba(120, 53, 15, 0.55) !important;
+  border-left-color: rgba(120, 53, 15, 0.55) !important;
+  border-right-color: rgba(120, 53, 15, 0.55) !important;
+}
+[data-theme="spatial"] .swap-pop-want {
+  color: #aab6d6;
+}
+[data-theme="spatial"] .maplibregl-ctrl-attrib {
+  background: rgba(10, 14, 26, 0.75) !important;
+}
+[data-theme="spatial"] .maplibregl-ctrl-attrib a {
+  color: #b9c4e8 !important;
+}
+[data-theme="spatial"] .bg-stone-900\/30,
+[data-theme="spatial"] .bg-stone-900\/40 {
+  background-color: rgb(2 6 18 / 0.6);
+}
+
+/* ---- mono: minimal grayscale ---- */
+[data-theme="mono"] {
+  --background: #f2f2f0;
+  --foreground: #161616;
+  --ink: #161616;
+  --paper: #ffffff;
+  --accent: #161616;
+  --route: #161616;
+}
+[data-theme="mono"] body {
+  background: var(--background);
+}
+[data-theme="mono"] .brutal {
+  border-width: 1.5px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+[data-theme="mono"] .brutal-sm {
+  border-width: 1px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+[data-theme="mono"] .brutal-btn {
+  color: #fff;
+  border-width: 1.5px;
+  box-shadow: none;
+}
+[data-theme="mono"] .brutal-btn:hover {
+  transform: none;
+  background: #3a3a3a;
+}
+[data-theme="mono"] .brutal-btn:active {
+  transform: none;
+}
+[data-theme="mono"] .brutal-btn-dark {
+  background: #fff;
+  color: #161616;
+}
+[data-theme="mono"] .brutal-sm-dark {
+  background: #fff;
+  color: #161616;
+}
+[data-theme="mono"] .maplibregl-popup .maplibregl-popup-content {
+  border-width: 1.5px !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+[data-theme="mono"] .maplibregl-ctrl-group {
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+[data-theme="mono"] .vibe-pin {
+  border-width: 2px;
+  box-shadow: none;
+}
+[data-theme="mono"] .vibe-pin.selected {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
+}
+
+/* ---- terminal: phosphor crt ---- */
+[data-theme="terminal"] {
+  --background: #031007;
+  --foreground: #7dff9e;
+  --ink: #4ade80;
+  --paper: #08170d;
+  --accent: #22ff88;
+  --route: #4ade80;
+  --color-stone-50: #d9ffe4;
+  --color-stone-100: #0c2415;
+  --color-stone-200: #123322;
+  --color-stone-300: #1d4a30;
+  --color-stone-400: #2f7a4c;
+  --color-stone-500: #5aa87c;
+  --color-stone-600: #8fd3ab;
+  --color-stone-700: #b8e8c8;
+  --color-stone-800: #d9f5e2;
+  --color-stone-900: #ecfff2;
+  --color-amber-400: #a3e635;
+  --color-amber-700: #a3e635;
+  --color-emerald-300: #16a34a;
+  --color-emerald-700: #4ade80;
+  --color-red-400: #f87171;
+  --color-red-600: #f87171;
+}
+[data-theme="terminal"] body {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(120% 100% at 50% 0%, rgba(34, 255, 136, 0.07), transparent 60%),
+    var(--background);
+  font-family: var(--font-geist-mono), monospace;
+}
+[data-theme="terminal"] .brutal,
+[data-theme="terminal"] .brutal-sm {
+  border-radius: 6px;
+}
+[data-theme="terminal"] .brutal-btn {
+  color: #031007;
+  border-radius: 6px;
+  box-shadow: 0 0 12px rgba(34, 255, 136, 0.25);
+}
+[data-theme="terminal"] .brutal-input {
+  background: rgba(34, 255, 136, 0.05);
+  color: var(--foreground);
+}
+[data-theme="terminal"] .maplibregl-canvas {
+  filter: invert(1) hue-rotate(160deg) saturate(0.5) brightness(0.75) contrast(1.05);
+}
+[data-theme="terminal"] .vibe-pin {
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(34, 255, 136, 0.4);
+}
+[data-theme="terminal"] .you-pin svg path {
+  fill: var(--accent);
+  stroke: rgba(3, 16, 7, 0.9);
+}
+[data-theme="terminal"] .maplibregl-ctrl-attrib {
+  background: rgba(3, 16, 7, 0.8) !important;
+}
+[data-theme="terminal"] .maplibregl-ctrl-attrib a {
+  color: #7dff9e !important;
+}
+[data-theme="terminal"] .bg-stone-900\/30,
+[data-theme="terminal"] .bg-stone-900\/40 {
+  background-color: rgb(0 10 4 / 0.65);
+}
+
+/* ---- neumorph: soft extruded surfaces ----
+   Same-color surfaces defined purely by dual shadows (light top-left,
+   dark bottom-right); pressed states use inset shadows. */
+[data-theme="neumorph"] {
+  --background: #e0e5ec;
+  --foreground: #3d4a5c;
+  --ink: #3d4a5c;
+  --paper: #e0e5ec;
+  --accent: #a5b4fc;
+  --route: #6366f1;
+}
+[data-theme="neumorph"] body {
+  background: var(--background);
+}
+[data-theme="neumorph"] .brutal {
+  background: var(--paper);
+  border: none;
+  border-radius: 20px;
+  box-shadow:
+    9px 9px 18px #b8bec7,
+    -9px -9px 18px #ffffff;
+}
+[data-theme="neumorph"] .brutal-sm {
+  background: var(--paper);
+  border: none;
+  border-radius: 12px;
+  box-shadow:
+    5px 5px 10px #b8bec7,
+    -5px -5px 10px #ffffff;
+}
+[data-theme="neumorph"] .brutal-btn {
+  border: none;
+  background: var(--accent);
+  color: #2e3a52;
+  box-shadow:
+    5px 5px 10px #b8bec7,
+    -5px -5px 10px #ffffff;
+}
+[data-theme="neumorph"] .brutal-btn:hover {
+  transform: none;
+  box-shadow:
+    6px 6px 12px #b8bec7,
+    -6px -6px 12px #ffffff;
+}
+[data-theme="neumorph"] .brutal-btn:active {
+  transform: none;
+  box-shadow:
+    inset 4px 4px 8px rgba(62, 72, 100, 0.18),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.75);
+}
+/* dark variants would inherit the raised surface from .brutal/.brutal-sm
+   (higher specificity) — pin them to a solid dark neumorphic button */
+[data-theme="neumorph"] .brutal-btn-dark,
+[data-theme="neumorph"] .brutal-sm-dark {
+  background: #3d4a5c;
+  color: #eef1f6;
+}
+[data-theme="neumorph"] .brutal-btn-dark {
+  box-shadow:
+    5px 5px 10px #b8bec7,
+    -5px -5px 10px #ffffff;
+}
+[data-theme="neumorph"] .brutal-input {
+  background: var(--paper);
+  border: none;
+  box-shadow:
+    inset 4px 4px 8px #b8bec7,
+    inset -4px -4px 8px #ffffff;
+}
+[data-theme="neumorph"] .brutal-input:focus {
+  box-shadow:
+    inset 4px 4px 8px #b8bec7,
+    inset -4px -4px 8px #ffffff,
+    0 0 0 2px rgba(165, 180, 252, 0.6);
+}
+/* map */
+[data-theme="neumorph"] .maplibregl-canvas {
+  filter: saturate(0.85) brightness(1.03);
+}
+[data-theme="neumorph"] .vibe-pin {
+  border: none;
+  box-shadow:
+    4px 4px 8px rgba(160, 170, 190, 0.5),
+    -4px -4px 8px rgba(255, 255, 255, 0.9);
+}
+[data-theme="neumorph"] .vibe-pin.selected {
+  box-shadow:
+    0 0 0 4px var(--accent),
+    4px 4px 8px rgba(160, 170, 190, 0.5),
+    -4px -4px 8px rgba(255, 255, 255, 0.9);
+}
+[data-theme="neumorph"] .pin-pulse {
+  border-color: var(--ink);
+  opacity: 0.35;
+}
+[data-theme="neumorph"] .cluster-pin {
+  border: none;
+  color: #2e3a52;
+  box-shadow:
+    4px 4px 8px rgba(160, 170, 190, 0.5),
+    -4px -4px 8px rgba(255, 255, 255, 0.9);
+}
+[data-theme="neumorph"] .maplibregl-popup .maplibregl-popup-content {
+  background: var(--paper) !important;
+  border: none !important;
+  border-radius: 18px !important;
+  box-shadow:
+    8px 8px 16px rgba(160, 170, 190, 0.5),
+    -8px -8px 16px rgba(255, 255, 255, 0.9) !important;
+}
+[data-theme="neumorph"] .maplibregl-ctrl-group {
+  border: none !important;
+  box-shadow:
+    4px 4px 8px rgba(160, 170, 190, 0.5),
+    -4px -4px 8px rgba(255, 255, 255, 0.9) !important;
+}
+[data-theme="neumorph"] .search-caret {
+  background: var(--paper);
+  border: none;
+  box-shadow:
+    3px 3px 6px rgba(160, 170, 190, 0.4),
+    -3px -3px 6px rgba(255, 255, 255, 0.8);
 }

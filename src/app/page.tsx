@@ -6,6 +6,7 @@ import type * as maplibregl from "maplibre-gl";
 import SwapMap, { type RouteLine } from "@/components/SwapMap";
 import AgeGate from "@/components/AgeGate";
 import SwapThread from "@/components/SwapThread";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 import {
   SWAP_CATEGORIES,
   CATEGORY_COLORS,
@@ -61,7 +62,7 @@ export default function Home() {
   const [reporting, setReporting] = useState<string | null>(null);
   const [ageOk, setAgeOk] = useState(false);
   const [displayName, setDisplayName] = useState<string | null>(null);
-  const [myRating, setMyRating] = useState<{ rating: number | null; completed: number } | null>(null);
+  const [, setMyRating] = useState<{ rating: number | null; completed: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -350,7 +351,15 @@ export default function Home() {
         const dLng = selected.lng! - last[0];
         const dLat = selected.lat! - last[1];
         if (Math.hypot(dLng, dLat) > 0.0003) coords.push([selected.lng!, selected.lat!]);
-        setRoutes([{ coordinates: coords, color: "#7c3aed" }]);
+        setRoutes([
+          {
+            coordinates: coords,
+            color:
+              getComputedStyle(document.documentElement)
+                .getPropertyValue("--route")
+                .trim() || "#7c3aed",
+          },
+        ]);
         const km = d.distanceM != null ? (d.distanceM / 1000).toFixed(1) : null;
         const mins = d.durationS != null ? Math.round(d.durationS / 60) : null;
         if (km || mins) setRouteLabel(`${km ? `${km} km` : ""}${km && mins ? " · " : ""}${mins ? `~${mins} min walk` : ""}`);
@@ -515,26 +524,33 @@ export default function Home() {
 
       {/* header */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4 sm:pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="brutal pointer-events-auto rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5">
-          <h1 className="text-sm font-semibold tracking-tight">skill swap</h1>
-          <p className="hidden text-[11px] text-stone-500 min-[420px]:block">
-            {myRating?.rating != null
-              ? `you: ${myRating.rating}★ · ${myRating.completed} done`
-              : locState === "ok"
-                ? `${swaps.length} swap${swaps.length === 1 ? "" : "s"} nearby`
-                : "trade skills, not money"}
-          </p>
-        </div>
+        <button
+          onClick={() => setSearchOpen((v) => !v)}
+          className="brutal brutal-btn-dark pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full transition hover:opacity-85"
+          aria-label={searchOpen ? "Close search" : "Search swaps"}
+        >
+          {searchOpen ? (
+            <svg width="13" height="13" viewBox="0 0 12 12" fill="none">
+              <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+              <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          )}
+        </button>
         <div className="pointer-events-auto flex shrink-0 gap-1.5 sm:gap-2">
+          <ThemeSwitcher />
           <button
             onClick={() => setView(view === "feed" ? "map" : "feed")}
-            className="brutal rounded-full px-3 py-2 text-[11px] font-medium text-stone-800 transition hover:bg-stone-200 sm:px-4 sm:py-2.5 sm:text-xs"
+            className="brutal brutal-btn-dark rounded-full px-3 py-2 text-[11px] font-medium transition hover:opacity-85 sm:px-4 sm:py-2.5 sm:text-xs"
           >
             {view === "feed" ? "Map" : "Feed"}
           </button>
           <button
             onClick={() => setQuickOpen(true)}
-            className="brutal flex items-center gap-1 rounded-full bg-[#ffd23f] px-3 py-2 text-[11px] font-semibold text-stone-900 transition hover:bg-[#ffdf6b] sm:gap-1.5 sm:px-4 sm:py-2.5 sm:text-xs"
+            className="brutal brutal-btn-dark flex items-center gap-1 rounded-full px-3 py-2 text-[11px] font-semibold transition hover:opacity-85 sm:gap-1.5 sm:px-4 sm:py-2.5 sm:text-xs"
           >
             <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" className="sm:h-3 sm:w-3">
               <path d="M7 1L2 7h3l-1 4 5-6H6l1-4z" />
@@ -544,7 +560,7 @@ export default function Home() {
           {view === "map" ? (
             <button
               onClick={requestLocation}
-              className="brutal rounded-full px-3 py-2 text-[11px] font-medium text-stone-800 transition hover:bg-stone-200 sm:px-4 sm:py-2.5 sm:text-xs"
+              className="brutal brutal-btn-dark rounded-full px-3 py-2 text-[11px] font-medium transition hover:opacity-85 sm:px-4 sm:py-2.5 sm:text-xs"
             >
               Recenter
             </button>
@@ -553,7 +569,7 @@ export default function Home() {
               onClick={() => setMineOnly((v) => !v)}
               className={`brutal rounded-full px-3 py-2 text-[11px] font-medium transition sm:px-4 sm:py-2.5 sm:text-xs ${
                 mineOnly
-                  ? "bg-[#ffd23f] text-stone-900"
+                  ? "brutal-btn-dark"
                   : "text-stone-800 hover:bg-stone-200"
               }`}
             >
@@ -563,58 +579,50 @@ export default function Home() {
         </div>
       </header>
 
-      {/* smart search — collapses to an icon so it doesn't cover the map */}
-      <div className="pointer-events-none absolute inset-x-0 top-[4.6rem] z-10 flex justify-center px-4">
-        {searchOpen ? (
-          <div className="pointer-events-auto brutal flex w-full max-w-md items-center gap-2 rounded-full px-4 py-2">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0 text-stone-500">
-              <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder='Try: "someone to fix my laptop nearby"'
-              className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="shrink-0 text-stone-400 transition hover:text-stone-800"
-                aria-label="Clear search"
-              >
-                ×
-              </button>
-            )}
-            <button
-              onClick={() => setSearchOpen(false)}
-              className="shrink-0 text-stone-500 transition hover:text-stone-900"
-              aria-label="Close search"
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      {/* smart search — pops out from the icon, top-left */}
+      {searchOpen && (
+        <div className="pointer-events-none absolute left-3 top-[3.55rem] z-10 w-[min(24rem,calc(100vw-1.5rem))]">
+          <div className="search-pop pointer-events-auto relative">
+            <span className="search-caret pointer-events-none" aria-hidden="true" />
+            <div className="brutal pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0 text-stone-500">
+                <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
-            </button>
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder='Try: "someone to fix my laptop nearby"'
+                className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400"
+              />
+              {query && (
+                <button
+                  onClick={() => setQuery("")}
+                  className="shrink-0 text-stone-400 transition hover:text-stone-800"
+                  aria-label="Clear search"
+                >
+                  ×
+                </button>
+              )}
+              <button
+                onClick={() => setSearchOpen(false)}
+                className="shrink-0 text-stone-500 transition hover:text-stone-900"
+                aria-label="Close search"
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
           </div>
-        ) : (
-          <button
-            onClick={() => setSearchOpen(true)}
-            className="pointer-events-auto brutal flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-200"
-            aria-label="Search swaps"
-          >
-            <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-              <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.6" />
-              <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
-        )}
-      </div>
-      {searchCount != null && (
-        <div className="absolute left-1/2 top-[8.2rem] z-10 -translate-x-1/2">
+        </div>
+      )}
+      {searchOpen && searchCount != null && (
+        <div className="absolute left-3 top-[6.6rem] z-10">
           <button
             onClick={zoomToMatches}
-            className="brutal rounded-full bg-[#ffd23f] px-4 py-1.5 text-xs font-semibold transition hover:bg-[#ffdf6b]"
+            className="brutal rounded-full bg-(--accent) px-4 py-1.5 text-xs font-semibold transition hover:opacity-85"
           >
             {searchCount} match{searchCount === 1 ? "" : "es"} found — zoom to them
           </button>
@@ -755,7 +763,7 @@ export default function Home() {
                   )}
                   {routeLabel && (
                     <>
-                      {" "}· <span className="font-medium text-[#7c3aed]">route: {routeLabel}</span>
+                      {" "}· <span className="font-medium text-(--route)">route: {routeLabel}</span>
                     </>
                   )}
                 </p>
@@ -1059,7 +1067,7 @@ function SwapFeed({
           </p>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {myNeeds.map((n) => (
-              <div key={n.id} className="brutal-sm relative flex w-52 shrink-0 flex-col gap-1.5 border-[#ffd23f] p-3">
+              <div key={n.id} className="brutal-sm relative flex w-52 shrink-0 flex-col gap-1.5 border-(--accent) p-3">
                 <p className="line-clamp-2 text-xs font-semibold leading-snug">{n.text}</p>
                 {n.helperName && needMenu?.id === n.id && (
                   <>
@@ -1380,7 +1388,7 @@ function ComposeSheet({
               key={c.id}
               onClick={() => setCategory(c.id)}
               className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                category === c.id ? "bg-[#ffd23f] text-stone-900" : "bg-stone-200 text-stone-700 hover:bg-stone-300"
+                category === c.id ? "bg-(--accent) text-stone-900" : "bg-stone-200 text-stone-700 hover:bg-stone-300"
               }`}
             >
               <span

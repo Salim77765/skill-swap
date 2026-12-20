@@ -257,8 +257,11 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       const existing = markers.get(swap.id);
       if (existing) {
         existing.setLngLat([swap.lng!, swap.lat!]);
-        existing.getElement().className = el.className;
-        existing.getElement().style.background = color;
+        // keep MapLibre's own classes — overwriting className strips
+        // maplibregl-marker (position:absolute) and the pin drifts
+        const prev = existing.getElement();
+        prev.className = `${el.className} maplibregl-marker maplibregl-marker-anchor-center`;
+        prev.style.background = color;
       } else {
         const marker = new maplibregl.Marker({ element: el, anchor: "center" })
           .setLngLat([swap.lng!, swap.lat!])

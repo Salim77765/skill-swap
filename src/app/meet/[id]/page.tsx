@@ -254,7 +254,7 @@ export default function MeetPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-full w-full items-center justify-center bg-[#fdf3de] text-sm text-stone-500">
+        <div className="flex h-full w-full items-center justify-center bg-background text-sm text-stone-500">
           Loading meetup…
         </div>
       }
