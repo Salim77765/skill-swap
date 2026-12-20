@@ -222,6 +222,23 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       geometry: { coordinates: [number, number] };
     }>;
 
+    // zoom where every descendant pin of a cluster becomes individual
+    const separationZoom = (clusterId: number): number => {
+      const walk = (id: number): number => {
+        let max = index.getClusterExpansionZoom(id) ?? 0;
+        const children = index.getChildren(id) as Array<{
+          properties?: { cluster?: boolean; cluster_id?: number };
+        }>;
+        for (const ch of children) {
+          if (ch.properties?.cluster && ch.properties.cluster_id != null) {
+            max = Math.max(max, walk(ch.properties.cluster_id));
+          }
+        }
+        return max;
+      };
+      return walk(clusterId);
+    };
+
     const seen = new Set<string>();
     const markers = markersRef.current;
 
@@ -281,12 +298,12 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
         if (el.textContent !== String(count)) el.textContent = String(count);
         el.onclick = (e) => {
           e.stopPropagation();
-          pendingClusterRef.current = props.cluster_id ?? null;
-          const target = Math.min(
-            Math.max(zoom + 1, props.expansionZoom ?? zoom + 2),
-            17
-          );
-          map.easeTo({ center: [lng, lat], zoom: target, duration: 350 });
+          if (props.cluster_id != null) {
+            pendingClusterRef.current = props.cluster_id;
+            const sep = separationZoom(props.cluster_id);
+            const target = Math.min(Math.max(zoom + 1, sep), 17);
+            map.easeTo({ center: [lng, lat], zoom: target, duration: 400 });
+          }
         };
         continue;
       }
