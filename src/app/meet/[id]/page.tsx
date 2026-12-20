@@ -147,8 +147,13 @@ function MeetInner() {
       // me marker
       const meEl = document.createElement("div");
       meEl.className = "you-pin";
+      meEl.innerHTML =
+        '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
+        '<path d="M12 21.5C12 21.5 19.5 13.2 19.5 8.5a7.5 7.5 0 0 0-15 0C4.5 13.2 12 21.5 12 21.5Z" fill="#16130e" stroke="#fff9ea" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<ellipse cx="9.6" cy="9.8" rx="1.9" ry="2.6" fill="#fff9ea" opacity="0.9" transform="rotate(-18 9.6 9.8)"/>' +
+        "</svg>";
       markersRef.current.push(
-        new maplibregl.Marker({ element: meEl, anchor: "center" })
+        new maplibregl.Marker({ element: meEl, anchor: "bottom" })
           .setLngLat([loc.lng, loc.lat])
           .addTo(m)
       );
