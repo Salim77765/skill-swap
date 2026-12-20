@@ -155,19 +155,14 @@ export default function Home() {
       const needs: PublicQuickNeed[] = data.needs ?? [];
       setQuickNeeds(needs);
       for (const n of needs) {
+        // keep nudging every poll until someone offers help
         if (
           n.status === "open" &&
           !n.mine &&
+          !n.helperName &&
           n.distanceKm != null &&
-          n.distanceKm <= n.radiusKm &&
-          !seenQuickRef.current.has(n.id)
+          n.distanceKm <= n.radiusKm
         ) {
-          seenQuickRef.current.add(n.id);
-          try {
-            const seen = JSON.parse(localStorage.getItem("ss_quick_seen") ?? "[]") as string[];
-            seen.push(n.id);
-            localStorage.setItem("ss_quick_seen", JSON.stringify(seen.slice(-300)));
-          } catch {}
           showToast(`⚡ Nearby need: "${n.text}" · ${distanceLabel(n.distanceKm)}`);
         }
         const helpKey = `${n.id}:help`;
