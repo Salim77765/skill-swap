@@ -36,9 +36,8 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   const locatedRef = useRef<PublicSwap[]>([]);
   const renderMarkersRef = useRef<() => void>(() => {});
   const popupsRef = useRef(new Map<string, maplibregl.Popup>());
-  const pendingClusterRef = useRef<number | null>(null);
   const markerDownRef = useRef(0);
-  const showSwapPopupRef = useRef<(swap: PublicSwap, solo?: boolean) => void>(() => {});
+  const showSwapPopupRef = useRef<(swap: PublicSwap) => void>(() => {});
   const onSelectRef = useRef(onSelect);
   const selectedIdRef = useRef(selectedId);
   const highlightIdsRef = useRef(highlightIds);
@@ -63,39 +62,14 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
-    const closePopups = () => {
-      for (const p of popupsRef.current.values()) p.remove();
-      popupsRef.current.clear();
-    };
     map.on("click", () => {
       // clicks on markers get pointer-captured to the canvas — ignore the
       // synthetic map click that follows a marker press
       if (Date.now() - markerDownRef.current < 400) return;
-      pendingClusterRef.current = null;
-      closePopups();
       onSelectRef.current(null);
     });
     map.on("moveend", () => {
       renderMarkersRef.current();
-      // a tapped cluster just expanded — auto-reveal popups for the
-      // swaps that are now individual pins
-      const cid = pendingClusterRef.current;
-      pendingClusterRef.current = null;
-      if (cid == null) return;
-      const idx = indexRef.current;
-      if (!idx) return;
-      const leaves = idx.getLeaves(cid, 30) as Array<{
-        properties?: { swap?: PublicSwap };
-      }>;
-      let shown = 0;
-      for (const leaf of leaves) {
-        if (shown >= 4) break;
-        const swap = leaf.properties?.swap;
-        if (swap?.lat != null && swap.lng != null && markersRef.current.has(swap.id)) {
-          showSwapPopupRef.current(swap, false);
-          shown++;
-        }
-      }
     });
     map.on("load", () => {
       mapRef.current = map;
@@ -159,15 +133,11 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     }
   }, [userLocation, mapReady, swaps]);
 
-  // swap preview popup — solo mode replaces all popups, batch mode keeps them
-  const showSwapPopup = useCallback((swap: PublicSwap, solo = true) => {
+  // persistent popup for a swap pin — created once, stays until the pin
+  // leaves the map (clustered or off-screen)
+  const showSwapPopup = useCallback((swap: PublicSwap) => {
     const map = mapRef.current;
-    if (!map) return;
-    if (solo) {
-      for (const p of popupsRef.current.values()) p.remove();
-      popupsRef.current.clear();
-    }
-    popupsRef.current.get(swap.id)?.remove();
+    if (!map || popupsRef.current.has(swap.id)) return;
 
     const content = document.createElement("div");
     content.className = "swap-pop";
@@ -246,6 +216,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
 
     const seen = new Set<string>();
     const markers = markersRef.current;
+    const renderedSwaps = new Map<string, PublicSwap>();
 
     const upsertSwapPin = (swap: PublicSwap) => {
       const color = CATEGORY_COLORS[swap.category];
@@ -268,8 +239,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       el.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         markerDownRef.current = Date.now();
-        const latest = locatedRef.current.find((s) => s.id === swap.id) ?? swap;
-        showSwapPopupRef.current(latest);
+        onSelectRef.current(swap.id);
       });
 
       const existing = markers.get(swap.id);
@@ -320,7 +290,6 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
           } catch {
             // fall back to a modest zoom-in
           }
-          pendingClusterRef.current = props.cluster_id;
           map.easeTo({ center: [lng, lat], zoom: target, duration: 400 });
         };
         continue;
@@ -330,6 +299,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       if (!swap) continue;
       upsertSwapPin(swap);
       seen.add(swap.id);
+      renderedSwaps.set(swap.id, swap);
     }
 
     // the selected swap is excluded from clustering — always render its
@@ -338,12 +308,25 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     if (sel) {
       upsertSwapPin(sel);
       seen.add(sel.id);
+      renderedSwaps.set(sel.id, sel);
     }
 
     for (const [key, marker] of markers) {
       if (!seen.has(key)) {
         marker.remove();
         markers.delete(key);
+      }
+    }
+
+    // every visible single pin carries a persistent popup; popups for
+    // swaps that clustered or left the viewport are removed
+    for (const [id, swap] of renderedSwaps) {
+      showSwapPopupRef.current(swap);
+    }
+    for (const [id, popup] of popupsRef.current) {
+      if (!renderedSwaps.has(id)) {
+        popup.remove();
+        popupsRef.current.delete(id);
       }
     }
   }, []);
