@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as maplibregl from "maplibre-gl";
@@ -19,7 +19,7 @@ interface RouteData {
   durationS: number | null;
 }
 
-export default function MeetPage() {
+function MeetInner() {
   const { id } = useParams<{ id: string }>();
   const [need, setNeed] = useState<PublicQuickNeed | null | undefined>(undefined);
   const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
@@ -242,5 +242,19 @@ export default function MeetPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function MeetPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-full w-full items-center justify-center bg-[#fdf3de] text-sm text-stone-500">
+          Loading meetup…
+        </div>
+      }
+    >
+      <MeetInner />
+    </Suspense>
   );
 }
