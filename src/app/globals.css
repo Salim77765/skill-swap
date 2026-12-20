@@ -136,6 +136,48 @@ body {
   scale: 0.92;
 }
 
+/* ---- swap popup ---- */
+.maplibregl-popup-content {
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 10px 12px;
+}
+.maplibregl-popup-tip {
+  border-top-color: var(--paper) !important;
+}
+.maplibregl-popup-close-button {
+  color: var(--ink);
+  font-size: 14px;
+  padding: 2px 6px;
+}
+.swap-pop {
+  cursor: pointer;
+  min-width: 140px;
+}
+.swap-pop-offer {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+.swap-pop-want {
+  font-size: 12px;
+  color: #57534a;
+  margin: 2px 0 0;
+}
+.swap-pop-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  opacity: 0.55;
+}
+
 /* ---- you are here ---- */
 .you-pin {
   position: relative;

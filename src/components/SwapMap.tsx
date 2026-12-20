@@ -35,6 +35,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
   const indexRef = useRef<Supercluster<{ swap: PublicSwap }> | null>(null);
   const locatedRef = useRef<PublicSwap[]>([]);
   const renderMarkersRef = useRef<() => void>(() => {});
+  const popupRef = useRef<maplibregl.Popup | null>(null);
   const onSelectRef = useRef(onSelect);
   const selectedIdRef = useRef(selectedId);
   const highlightIdsRef = useRef(highlightIds);
@@ -59,7 +60,14 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
-    map.on("click", () => onSelectRef.current(null));
+    const closePopup = () => {
+      popupRef.current?.remove();
+      popupRef.current = null;
+    };
+    map.on("click", () => {
+      closePopup();
+      onSelectRef.current(null);
+    });
     map.on("moveend", () => renderMarkersRef.current());
     map.on("load", () => {
       mapRef.current = map;
@@ -77,6 +85,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       markers.forEach((m) => m.remove());
       markers.clear();
       userMarkerRef.current?.remove();
+      popupRef.current?.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -146,6 +155,37 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
     const seen = new Set<string>();
     const markers = markersRef.current;
 
+    const showSwapPopup = (swap: PublicSwap) => {
+      popupRef.current?.remove();
+      const content = document.createElement("div");
+      content.className = "swap-pop";
+      const offer = document.createElement("p");
+      offer.className = "swap-pop-offer";
+      offer.textContent = swap.offer;
+      const want = document.createElement("p");
+      want.className = "swap-pop-want";
+      want.textContent = `⇄ ${swap.want}`;
+      const hint = document.createElement("span");
+      hint.className = "swap-pop-hint";
+      hint.textContent = "tap for details";
+      content.append(offer, want, hint);
+      content.addEventListener("click", (e) => {
+        e.stopPropagation();
+        popupRef.current?.remove();
+        popupRef.current = null;
+        onSelectRef.current(swap.id);
+      });
+      popupRef.current = new maplibregl.Popup({
+        closeButton: true,
+        closeOnClick: false,
+        offset: 20,
+        maxWidth: "240px",
+      })
+        .setLngLat([swap.lng!, swap.lat!])
+        .setDOMContent(content)
+        .addTo(map);
+    };
+
     const upsertSwapPin = (swap: PublicSwap) => {
       const color = CATEGORY_COLORS[swap.category];
       const el = document.createElement("div");
@@ -161,7 +201,7 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
       el.appendChild(pulse);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
-        onSelectRef.current(swap.id);
+        showSwapPopup(swap);
       });
 
       const existing = markers.get(swap.id);
@@ -190,21 +230,24 @@ export default function SwapMap({ swaps, userLocation, selectedId, highlightIds,
           const el = document.createElement("button");
           el.type = "button";
           el.className = "cluster-pin";
-          el.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const target = Math.min(
-              Math.max(zoom + 1, props.expansionZoom ?? zoom + 2),
-              17
-            );
-            map.easeTo({ center: [lng, lat], zoom: target, duration: 350 });
-          });
           marker = new maplibregl.Marker({ element: el, anchor: "center" })
             .setLngLat([lng, lat])
             .addTo(map);
           markers.set(key, marker);
         }
+        // cluster_id is reused across zoom levels for different clusters —
+        // always refresh position, count, and the zoom handler
+        marker.setLngLat([lng, lat]);
         const el = marker.getElement();
         if (el.textContent !== String(count)) el.textContent = String(count);
+        el.onclick = (e) => {
+          e.stopPropagation();
+          const target = Math.min(
+            Math.max(zoom + 1, props.expansionZoom ?? zoom + 2),
+            17
+          );
+          map.easeTo({ center: [lng, lat], zoom: target, duration: 350 });
+        };
         continue;
       }
 
