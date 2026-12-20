@@ -15,6 +15,10 @@ import {
   type ReportReason,
   type SwapCategory,
 } from "@/lib/swaps";
+import {
+  QUICK_RADII,
+  type PublicQuickNeed,
+} from "@/lib/quick";
 
 const POLL_MS = 20000;
 const MAX_SWAP_TEXT_LEN = 140;
@@ -66,6 +70,9 @@ export default function Home() {
   const [routeLabel, setRouteLabel] = useState<string | null>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
   const swapsLoadedRef = useRef(false);
+  const [quickNeeds, setQuickNeeds] = useState<PublicQuickNeed[]>([]);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const seenQuickRef = useRef<Set<string>>(new Set());
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -102,6 +109,10 @@ export default function Home() {
           setMyRating({ rating: d.rating ?? null, completed: d.completed ?? 0 });
         })
         .catch(() => {});
+      try {
+        const seen = JSON.parse(localStorage.getItem("ss_quick_seen") ?? "[]") as string[];
+        seenQuickRef.current = new Set(seen);
+      } catch {}
     }, 0);
     return () => clearTimeout(t);
   }, []);
@@ -131,14 +142,69 @@ export default function Home() {
     }
   }, [loc]);
 
+  // quick needs — fetch + notify for new ones inside their radius
+  const fetchQuick = useCallback(async () => {
+    try {
+      const params = loc ? `?lat=${loc.lat}&lng=${loc.lng}` : "";
+      const res = await fetch(`/api/quick${params}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const needs: PublicQuickNeed[] = data.needs ?? [];
+      setQuickNeeds(needs);
+      for (const n of needs) {
+        if (
+          n.status === "open" &&
+          !n.mine &&
+          n.distanceKm != null &&
+          n.distanceKm <= n.radiusKm &&
+          !seenQuickRef.current.has(n.id)
+        ) {
+          seenQuickRef.current.add(n.id);
+          try {
+            const seen = JSON.parse(localStorage.getItem("ss_quick_seen") ?? "[]") as string[];
+            seen.push(n.id);
+            localStorage.setItem("ss_quick_seen", JSON.stringify(seen.slice(-300)));
+          } catch {}
+          showToast(`⚡ Nearby need: "${n.text}" · ${distanceLabel(n.distanceKm)}`);
+        }
+      }
+    } catch {
+      // keep stale needs on network error
+    }
+  }, [loc, showToast]);
+
+  const markQuickGot = useCallback(async (id: string) => {
+    try {
+      await fetch(`/api/quick/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "got" }),
+      });
+      fetchQuick();
+    } catch {}
+  }, [fetchQuick]);
+
+  const deleteQuick = useCallback(async (id: string) => {
+    try {
+      await fetch(`/api/quick/${id}`, { method: "DELETE" });
+      fetchQuick();
+    } catch {}
+  }, [fetchQuick]);
+
   useEffect(() => {
-    const first = setTimeout(fetchSwaps, 0);
-    const t = setInterval(fetchSwaps, POLL_MS);
+    const first = setTimeout(() => {
+      fetchSwaps();
+      fetchQuick();
+    }, 0);
+    const t = setInterval(() => {
+      fetchSwaps();
+      fetchQuick();
+    }, POLL_MS);
     return () => {
       clearTimeout(first);
       clearInterval(t);
     };
-  }, [fetchSwaps]);
+  }, [fetchSwaps, fetchQuick]);
 
   const selected = swaps.find((s) => s.id === selectedId) ?? null;
   const isParty = selected ? selected.mine || selected.acceptedByMe : false;
@@ -391,6 +457,9 @@ export default function Home() {
           swaps={mineOnly ? swaps.filter((s) => s.mine || s.acceptedByMe) : swaps}
           highlightIds={highlightIds}
           searchOpen={searchOpen}
+          quickNeeds={quickNeeds}
+          onQuickGot={markQuickGot}
+          onQuickDelete={deleteQuick}
           selectedId={selectedId}
           onSelect={(id) => {
             setSelectedId(id);
@@ -419,6 +488,15 @@ export default function Home() {
             className="brutal rounded-full px-4 py-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-200"
           >
             {view === "feed" ? "Map" : "Feed"}
+          </button>
+          <button
+            onClick={() => setQuickOpen(true)}
+            className="brutal flex items-center gap-1.5 rounded-full bg-[#ffd23f] px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-[#ffdf6b]"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              <path d="M7 1L2 7h3l-1 4 5-6H6l1-4z" />
+            </svg>
+            Quick
           </button>
           {view === "map" ? (
             <button
@@ -733,6 +811,21 @@ export default function Home() {
         />
       )}
 
+      {/* quick need sheet */}
+      {quickOpen && (
+        <QuickSheet
+          loc={loc}
+          displayName={displayName}
+          onClose={() => setQuickOpen(false)}
+          onPosted={() => {
+            setQuickOpen(false);
+            showToast("Need posted — nearby people will see it!");
+            fetchQuick();
+          }}
+          showToast={showToast}
+        />
+      )}
+
       {/* age gate */}
       {!ageOk && <AgeGate onVerified={() => setAgeOk(true)} />}
 
@@ -750,18 +843,75 @@ function SwapFeed({
   swaps,
   highlightIds,
   searchOpen,
+  quickNeeds,
+  onQuickGot,
+  onQuickDelete,
   selectedId,
   onSelect,
 }: {
   swaps: PublicSwap[];
   highlightIds: ReadonlySet<string> | null;
   searchOpen: boolean;
+  quickNeeds: PublicQuickNeed[];
+  onQuickGot: (id: string) => void;
+  onQuickDelete: (id: string) => void;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
   const visible = highlightIds ? swaps.filter((s) => highlightIds.has(s.id)) : swaps;
+  const openNeeds = quickNeeds.filter((n) => n.status === "open");
   return (
     <div className={`h-full overflow-y-auto pb-28 ${searchOpen ? "pt-36" : "pt-20"}`}>
+      {openNeeds.length > 0 && (
+        <div className="mx-auto w-full max-w-2xl px-4 pb-3">
+          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor">
+              <path d="M7 1L2 7h3l-1 4 5-6H6l1-4z" />
+            </svg>
+            Quick needs near you
+          </p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {openNeeds.map((n) => (
+              <div
+                key={n.id}
+                className={`brutal-sm flex w-44 shrink-0 flex-col gap-1.5 p-3 ${
+                  n.mine ? "opacity-90" : ""
+                }`}
+              >
+                <p className="line-clamp-2 text-xs font-semibold leading-snug">{n.text}</p>
+                <p className="text-[10px] text-stone-500">
+                  {n.displayName ?? "someone"} ·{" "}
+                  {n.distanceKm != null ? `${distanceLabel(n.distanceKm)} away` : `within ${n.radiusKm} km`} ·{" "}
+                  {n.ageMin}
+                </p>
+                {n.mine ? (
+                  <div className="mt-auto flex gap-1.5">
+                    <button
+                      onClick={() => onQuickGot(n.id)}
+                      className="brutal-btn flex-1 rounded-full px-2 py-1 text-[10px] font-semibold text-stone-900"
+                    >
+                      Got it!
+                    </button>
+                    <button
+                      onClick={() => onQuickDelete(n.id)}
+                      className="brutal-sm rounded-full px-2 py-1 text-[10px] text-stone-500"
+                      aria-label="Delete need"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-auto text-[10px] font-medium text-stone-400">
+                    {n.distanceKm != null && n.distanceKm <= n.radiusKm
+                      ? "they're nearby — say hi!"
+                      : `looking within ${n.radiusKm} km`}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-3 px-4 sm:grid-cols-2">
         {visible.length === 0 && (
           <p className="col-span-full pt-10 text-center text-sm text-stone-500">
@@ -798,6 +948,123 @@ function SwapFeed({
             </p>
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function QuickSheet({
+  loc,
+  displayName,
+  onClose,
+  onPosted,
+  showToast,
+}: {
+  loc: { lat: number; lng: number } | null;
+  displayName: string | null;
+  onClose: () => void;
+  onPosted: () => void;
+  showToast: (m: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [radiusKm, setRadiusKm] = useState<number>(2);
+  const [posting, setPosting] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const post = async () => {
+    if (posting) return;
+    if (!loc) {
+      showToast("Enable location first — quick needs are nearby-only");
+      return;
+    }
+    setPosting(true);
+    try {
+      const res = await fetch("/api/quick", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: text.trim(),
+          radiusKm,
+          lat: loc.lat,
+          lng: loc.lng,
+          name: displayName ?? undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error ?? "Couldn't post — try again");
+        return;
+      }
+      onPosted();
+    } catch {
+      showToast("Network error — try again");
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  return (
+    <div className="absolute inset-0 z-20 flex items-end justify-center bg-stone-900/30">
+      <div className="brutal max-h-[85%] w-full max-w-md overflow-y-auto rounded-t-3xl border-b-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold">Quick need</h2>
+            <p className="text-xs text-stone-500">
+              Borrow something nearby — a tool, an ingredient, anything.
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="brutal-sm flex h-8 w-8 items-center justify-center rounded-full text-stone-600"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <input
+          ref={inputRef}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && post()}
+          placeholder='e.g. "Need a screwdriver" or "Borrowing a cup of sugar"'
+          maxLength={140}
+          className="brutal-input w-full px-4 py-3 text-sm"
+        />
+
+        <p className="mb-1.5 mt-4 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+          Notify people within
+        </p>
+        <div className="flex gap-2">
+          {QUICK_RADII.map((r) => (
+            <button
+              key={r}
+              onClick={() => setRadiusKm(r)}
+              className={`brutal-sm flex-1 rounded-full py-2 text-xs font-semibold transition ${
+                radiusKm === r ? "bg-[#ffd23f]" : "text-stone-600 hover:bg-stone-200"
+              }`}
+            >
+              {r} km
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={post}
+          disabled={posting || !text.trim()}
+          className="brutal-btn mt-5 w-full rounded-full py-3 text-sm font-bold text-stone-900"
+        >
+          {posting ? "Posting…" : "Post need"}
+        </button>
+        {!loc && (
+          <p className="mt-2 text-center text-[11px] text-stone-500">
+            Location is off — enable it to reach nearby people.
+          </p>
+        )}
       </div>
     </div>
   );

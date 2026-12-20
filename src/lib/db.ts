@@ -67,6 +67,19 @@ db.exec(`
     completed_swaps INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS quick_needs (
+    id TEXT PRIMARY KEY,
+    session_id TEXT,
+    display_name TEXT,
+    text TEXT NOT NULL,
+    radius_km INTEGER NOT NULL DEFAULT 2,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_quick_created ON quick_needs(created_at);
 `);
 
 export interface SwapRow {
@@ -301,4 +314,65 @@ export function getBlockedSessionIds(blockerSession: string): Set<string> {
     .prepare("SELECT blocked_session AS id FROM blocks WHERE blocker_session = ?")
     .all(blockerSession) as unknown as { id: string }[];
   return new Set(rows.map((r) => r.id));
+}
+
+/* ---- quick needs (borrow/lend nearby board) ---- */
+
+export interface QuickNeedRow {
+  id: string;
+  session_id: string | null;
+  display_name: string | null;
+  text: string;
+  radius_km: number;
+  lat: number;
+  lng: number;
+  status: string;
+  created_at: number;
+}
+
+export function purgeExpiredQuickNeeds(cutoff: number): void {
+  db.prepare("DELETE FROM quick_needs WHERE created_at <= ?").run(cutoff);
+}
+
+export function getQuickNeeds(cutoff: number): QuickNeedRow[] {
+  return db
+    .prepare("SELECT * FROM quick_needs WHERE created_at > ? ORDER BY created_at DESC LIMIT 100")
+    .all(cutoff) as unknown as QuickNeedRow[];
+}
+
+export function getQuickNeed(id: string): QuickNeedRow | undefined {
+  return db.prepare("SELECT * FROM quick_needs WHERE id = ?").get(id) as
+    | QuickNeedRow
+    | undefined;
+}
+
+export function insertQuickNeed(n: {
+  id: string;
+  sessionId: string;
+  displayName: string | null;
+  text: string;
+  radiusKm: number;
+  lat: number;
+  lng: number;
+}): void {
+  db.prepare(
+    `INSERT INTO quick_needs (id, session_id, display_name, text, radius_km, lat, lng, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?)`
+  ).run(n.id, n.sessionId, n.displayName, n.text, n.radiusKm, n.lat, n.lng, Date.now());
+}
+
+export function setQuickNeedStatus(id: string, status: string): boolean {
+  const res = db.prepare("UPDATE quick_needs SET status = ? WHERE id = ?").run(status, id);
+  return res.changes > 0;
+}
+
+export function deleteQuickNeed(id: string): void {
+  db.prepare("DELETE FROM quick_needs WHERE id = ?").run(id);
+}
+
+export function countRecentQuickNeeds(sessionId: string, cutoff: number): number {
+  const row = db
+    .prepare("SELECT COUNT(*) AS n FROM quick_needs WHERE session_id = ? AND created_at > ?")
+    .get(sessionId, cutoff) as { n: number };
+  return row.n;
 }
