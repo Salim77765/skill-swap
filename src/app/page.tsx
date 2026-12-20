@@ -514,10 +514,10 @@ export default function Home() {
       )}
 
       {/* header */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="brutal pointer-events-auto rounded-2xl px-4 py-2.5">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4 sm:pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="brutal pointer-events-auto rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5">
           <h1 className="text-sm font-semibold tracking-tight">skill swap</h1>
-          <p className="text-[11px] text-stone-500">
+          <p className="hidden text-[11px] text-stone-500 min-[420px]:block">
             {myRating?.rating != null
               ? `you: ${myRating.rating}★ · ${myRating.completed} done`
               : locState === "ok"
@@ -525,18 +525,18 @@ export default function Home() {
                 : "trade skills, not money"}
           </p>
         </div>
-        <div className="pointer-events-auto flex gap-2">
+        <div className="pointer-events-auto flex shrink-0 gap-1.5 sm:gap-2">
           <button
             onClick={() => setView(view === "feed" ? "map" : "feed")}
-            className="brutal rounded-full px-4 py-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-200"
+            className="brutal rounded-full px-3 py-2 text-[11px] font-medium text-stone-800 transition hover:bg-stone-200 sm:px-4 sm:py-2.5 sm:text-xs"
           >
             {view === "feed" ? "Map" : "Feed"}
           </button>
           <button
             onClick={() => setQuickOpen(true)}
-            className="brutal flex items-center gap-1.5 rounded-full bg-[#ffd23f] px-4 py-2.5 text-xs font-semibold text-stone-900 transition hover:bg-[#ffdf6b]"
+            className="brutal flex items-center gap-1 rounded-full bg-[#ffd23f] px-3 py-2 text-[11px] font-semibold text-stone-900 transition hover:bg-[#ffdf6b] sm:gap-1.5 sm:px-4 sm:py-2.5 sm:text-xs"
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" className="sm:h-3 sm:w-3">
               <path d="M7 1L2 7h3l-1 4 5-6H6l1-4z" />
             </svg>
             Quick
@@ -544,14 +544,14 @@ export default function Home() {
           {view === "map" ? (
             <button
               onClick={requestLocation}
-              className="brutal rounded-full px-4 py-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-200"
+              className="brutal rounded-full px-3 py-2 text-[11px] font-medium text-stone-800 transition hover:bg-stone-200 sm:px-4 sm:py-2.5 sm:text-xs"
             >
               Recenter
             </button>
           ) : (
             <button
               onClick={() => setMineOnly((v) => !v)}
-              className={`brutal rounded-full px-4 py-2.5 text-xs font-medium transition ${
+              className={`brutal rounded-full px-3 py-2 text-[11px] font-medium transition sm:px-4 sm:py-2.5 sm:text-xs ${
                 mineOnly
                   ? "bg-[#ffd23f] text-stone-900"
                   : "text-stone-800 hover:bg-stone-200"
@@ -707,7 +707,7 @@ export default function Home() {
       {/* selected swap card */}
       {selected && (
         <div className="absolute inset-x-0 bottom-0 z-20 max-h-[75%] overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <div className="brutal mx-auto w-full max-w-md rounded-3xl p-5">
+          <div className="brutal mx-auto w-full max-w-md rounded-3xl p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">

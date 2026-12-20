@@ -219,6 +219,22 @@ body {
   100% { transform: scale(1.5); opacity: 0; }
 }
 
+/* keep popups inside narrow phone screens */
+@media (max-width: 480px) {
+  .maplibregl-popup {
+    max-width: 72vw;
+  }
+  .maplibregl-popup .maplibregl-popup-content {
+    padding: 6px 9px !important;
+  }
+  .swap-pop-offer {
+    font-size: 11px;
+  }
+  .swap-pop-want {
+    font-size: 10px;
+  }
+}
+
 /* hide maplibre attribution compactly */
 .maplibregl-ctrl-attrib {
   font-size: 10px;
